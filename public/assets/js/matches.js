@@ -159,6 +159,15 @@ async function main() {
   await boot();
   await load();
 
+  // nothing in play: open on today's card rather than an empty Live tab
+  if (state.view === 'live' && !state.matches.some(isLive)) {
+    state.view = 'today';
+    document.querySelectorAll('[data-view]').forEach((t) => {
+      t.setAttribute('aria-selected', String(t.dataset.view === 'today'));
+    });
+    render();
+  }
+
   segEl.addEventListener('click', (e) => {
     const btn = e.target.closest('[data-league]');
     if (!btn) return;
