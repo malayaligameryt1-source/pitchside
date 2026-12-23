@@ -35,7 +35,7 @@ function render(a, all) {
   const bodyHtml = paras
     .map((p, i) => {
       const para = `<p>${esc(p)}</p>`;
-      if (i === 2 && paras.length > 4) {
+      if (i === 2 && paras.length >= 4) {
         return `${para}<blockquote class="pull">${esc(firstSentence(p))}</blockquote>`;
       }
       return para;

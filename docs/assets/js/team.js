@@ -9,6 +9,7 @@ import {
   competitionName,
   getFavourite,
   isFavourite,
+  mountFavButtons,
   slugify,
   emptyState,
 } from './common.js';
@@ -113,6 +114,8 @@ async function main() {
 
   document.title = `${team.name} - Pitchside`;
   headEl.innerHTML = headHtml(team);
+  // the button is injected after boot(), so wire it now
+  mountFavButtons();
   document.getElementById('team-stats').innerHTML = statsHtml(team);
 
   // fixtures and results
