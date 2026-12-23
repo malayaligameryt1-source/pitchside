@@ -1879,6 +1879,8 @@ a.rail-item:hover { color: var(--ink); background: var(--paper-2); }
   border-bottom: 1px solid var(--rule);
   align-items: baseline;
 }
+.scorers.squad .scorer { grid-template-columns: 32px 1fr; }
+.scorers.squad .scorer .rank { font-size: 11px; }
 .scorer .rank {
   font-family: var(--mono);
   font-size: 10px;

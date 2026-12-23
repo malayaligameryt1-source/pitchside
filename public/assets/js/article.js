@@ -27,7 +27,7 @@ function render(a, all) {
     <div class="article-byline">
       <span>${esc(a.author || 'Pitchside')}</span>
       <span>${esc(new Date(a.publishedAt).toLocaleDateString(undefined, { day: 'numeric', month: 'long', year: 'numeric' }))}</span>
-      <span>${a.readMinutes || 3} min read</span>
+      <span>${a.readMinutes ? `${a.readMinutes} min read` : esc(a.source || 'Pitchside')}</span>
     </div>`;
 
   const photoKey = photoForArticle(a);
@@ -51,13 +51,24 @@ function render(a, all) {
       return para;
     })
     .join('');
-  document.getElementById('article-body').innerHTML = bodyHtml;
+
+  // a headline from the wire carries a standfirst and a link, not the article:
+  // the words belong to ESPN, so the reader is sent to ESPN to read them
+  const wireHtml = a.url
+    ? `<p><a class="btn" href="${esc(a.url)}" target="_blank" rel="noopener noreferrer">Read the full story on ${esc(
+        a.source || 'ESPN'
+      )} &rarr;</a></p>
+       <p class="panel-note">Pitchside carries the headline and the opening line and sends you to ${esc(
+         a.source || 'ESPN'
+       )} for the full report. The words and the pictures are ${esc(a.source || 'ESPN')}'s, not ours.</p>`
+    : '';
+  document.getElementById('article-body').innerHTML = bodyHtml || wireHtml;
 
   document.getElementById('article-tags').innerHTML = (a.tags || [])
     .map((t) => `<a class="chip" href="search.html?q=${encodeURIComponent(t)}">${esc(t)}</a>`)
     .join('');
 
-  document.querySelector('[data-reading-time]').textContent = `${a.readMinutes || 3} min read`;
+  document.querySelector('[data-reading-time]').textContent = a.readMinutes ? `${a.readMinutes} min read` : `On ${a.source || 'Pitchside'}`;
   document.querySelector('[data-published]').textContent = `Published ${timeAgo(a.publishedAt)}`;
 
   const related = all

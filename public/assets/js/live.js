@@ -3,13 +3,14 @@
  *
  * Two modes, and the page always says which one it is in:
  *
- *   live  - the server has a key, so the rail polls the API and shows what the
- *           feed says, with the time of the last successful poll.
- *   demo  - the static copy. There is no feed, so the minutes tick locally to
- *           show what a live rail does. Every page carrying it says "simulated".
+ *   live  - the feed is up. The rail asks ESPN every 40 seconds and shows what
+ *           the feed says, with the time of the last successful update.
+ *   demo  - the feed is unreachable. The page falls back to the bundled copy
+ *           and the rail says "simulated", so nobody mistakes it for a score.
  */
 
 import { api, isLive, esc } from './common.js';
+import * as feed from './live-feed.js';
 import { railItemHtml } from './cards.js';
 
 function secondsAgo(date) {
@@ -19,6 +20,10 @@ function secondsAgo(date) {
   if (s < 60) return `${s}s ago`;
   const m = Math.round(s / 60);
   return `${m} min ago`;
+}
+
+function kickoffSoon(a, b) {
+  return new Date(a.kickoff) - new Date(b.kickoff);
 }
 
 /**
@@ -33,37 +38,55 @@ export async function mountRail({ mount, meta, status, onUpdate }) {
 
   const mode = status && status.mode === 'api' ? 'live' : 'demo';
   let matches = [];
-  let updatedAt = null;
   let lastPoll = null;
   let goalId = null;
+  const seen = new Map();
 
   function render() {
-    const items = matches.slice(0, 12).map((m) => railItemHtml(m, { flash: m.id === goalId })).join('');
+    const live = matches.filter(isLive);
+    const upcoming = matches
+      .filter((m) => m.status === 'SCHEDULED' && new Date(m.kickoff).getTime() > Date.now() - 15 * 60 * 1000)
+      .sort(kickoffSoon);
+    const rows = live.length ? live.slice(0, 12) : upcoming.slice(0, 12);
+
     mount.innerHTML = `
-      <span class="rail-flag"><span class="live-dot"></span>${mode === 'live' ? 'Live' : 'Demo live'}</span>
-      ${items || '<span class="rail-item"><span class="vs">No matches in play right now</span></span>'}`;
+      <span class="rail-flag"><span class="live-dot"></span>${
+        mode === 'live' ? (live.length ? 'Live' : 'Next up') : 'Demo live'
+      }</span>
+      ${rows.map((m) => railItemHtml(m, { flash: m.id === goalId })).join('') ||
+        '<span class="rail-item"><span class="vs">No matches in the next few days</span></span>'}`;
+
     if (meta) {
       meta.innerHTML =
         mode === 'live'
-          ? `<span class="demo-flag">Feed</span><span data-rail-updated>updated ${esc(secondsAgo(lastPoll))}</span>`
-          : `<span class="demo-flag">Simulated</span><span data-rail-updated>demo data</span>`;
+          ? `<span class="demo-flag">ESPN</span><span data-rail-updated>updated ${esc(secondsAgo(lastPoll))}</span>`
+          : `<span class="demo-flag">Simulated</span><span data-rail-updated>feed unavailable</span>`;
     }
     if (onUpdate) onUpdate(matches, mode);
   }
 
   async function poll() {
     try {
-      const res = await api('/api/matches?view=live');
-      matches = (res.matches || []).map((m) => ({ ...m }));
-      updatedAt = res.updatedAt || null;
+      matches = await feed.refreshLive();
+      // a new goal flashes the row
+      let scored = null;
+      for (const m of matches) {
+        const before = seen.get(m.id);
+        const goals = (m.home.score || 0) + (m.away.score || 0);
+        if (before !== undefined && goals > before && isLive(m)) scored = m.id;
+        seen.set(m.id, goals);
+      }
+      goalId = scored;
       lastPoll = new Date();
       render();
+      document.dispatchEvent(new CustomEvent('rail:tick', { detail: matches }));
+      if (goalId) setTimeout(() => { goalId = null; render(); }, 2000);
     } catch {
       /* leave the last good rail on screen */
     }
   }
 
-  /* ---- demo mode: advance the clock locally ---- */
+  /* ---- demo mode: the feed is down, so advance the clock locally ---- */
   function simulate() {
     let scored = null;
     for (const m of matches) {
@@ -79,7 +102,6 @@ export async function mountRail({ mount, meta, status, onUpdate }) {
         m.minute = null;
         continue;
       }
-      // a goal roughly once every twelve ticks across the card
       if (Math.random() < 0.05) {
         const side = Math.random() < 0.5 ? 'home' : 'away';
         m[side].score = (m[side].score || 0) + 1;
@@ -95,9 +117,9 @@ export async function mountRail({ mount, meta, status, onUpdate }) {
   render();
   if (mode === 'live') {
     await poll();
-    setInterval(poll, 15000);
+    setInterval(poll, 40000);
   } else {
-    const res = await api('/api/matches?view=live').catch(() => ({ matches: [] }));
+    const res = await api('/api/matches?view=today').catch(() => ({ matches: [] }));
     matches = (res.matches || []).map((m) => ({ ...m }));
     render();
     setInterval(simulate, 12000);

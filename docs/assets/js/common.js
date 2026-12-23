@@ -9,6 +9,8 @@
  * api() is the single place that knows the difference, so no page has to.
  */
 
+import * as feed from './live-feed.js';
+
 /* ---------------------------------------------------------------- */
 /* basics                                                            */
 /* ---------------------------------------------------------------- */
@@ -68,10 +70,56 @@ export function slugify(value) {
 /* data access                                                       */
 /* ---------------------------------------------------------------- */
 
-function staticApi(path) {
+/**
+ * The live feed, asked first on the published copy.
+ *
+ * Every route the pages use has an answer here, built from ESPN's public
+ * scoreboard service. It returns null when the feed cannot be reached, and
+ * then the bundled copy takes over.
+ */
+async function liveApi(route, params) {
+  if (route === '/api/status') {
+    await feed.ping();
+    return {
+      mode: 'api',
+      provider: 'ESPN',
+      source: 'espn',
+      hasKey: false,
+      liveIsDelayed: false,
+      message: 'Live scores, tables and headlines from ESPN.',
+      competitions: feed.LEAGUE_CODES,
+      updatedAt: new Date().toISOString(),
+    };
+  }
+  if (route === '/api/matches') {
+    const view = params.get('view') || 'today';
+    const matches = await feed.matchesView(view);
+    return { matches, source: 'espn', updatedAt: new Date().toISOString() };
+  }
+  if (route.startsWith('/api/match/')) {
+    const id = decodeURIComponent(route.slice('/api/match/'.length));
+    const match = await feed.getMatch(id);
+    return match ? { match, source: 'espn' } : null;
+  }
+  if (route === '/api/standings') {
+    const code = params.get('competition') || 'PL';
+    const table = await feed.getStandings(code);
+    return table ? { standings: table, competition: code, source: 'espn' } : null;
+  }
+  if (route === '/api/scorers') {
+    return { scorers: null, competition: params.get('competition') || 'PL', source: 'espn' };
+  }
+  return null;
+}
+
+async function staticApi(path) {
   const d = BUNDLE || {};
   const [route, query] = path.split('?');
   const params = new URLSearchParams(query || '');
+
+  // the real feed first: scores, tables and fixtures as they stand now
+  const live = await liveApi(route, params).catch(() => null);
+  if (live) return live;
 
   if (route === '/api/status') {
     return {
@@ -118,8 +166,47 @@ export async function api(path) {
   return res.json();
 }
 
-/** Content files (news, transfers, highlights) live in /data and never change shape. */
+/**
+ * The live news, transfer wire and clips, mapped to the shapes the pages
+ * already read from /data. Null when the feed is down, so the bundled files
+ * still answer.
+ */
+async function liveContent(name) {
+  const news = await feed.getNews();
+  if (name === 'news') {
+    return news.stories.length ? { articles: news.stories } : null;
+  }
+  if (name === 'transfers') {
+    const rows = news.stories
+      .filter((a) => a.category === 'transfer')
+      .map((a) => ({
+        id: a.id,
+        title: a.title,
+        excerpt: a.excerpt,
+        category: a.category,
+        competition: a.competition,
+        source: a.source,
+        league: a.competition,
+        leagueName: competitionName(a.competition),
+        date: String(a.publishedAt).slice(0, 10),
+        publishedAt: a.publishedAt,
+        url: a.url,
+        article: a.id,
+      }));
+    return rows.length ? { transfers: rows } : null;
+  }
+  if (name === 'highlights') {
+    return news.videos.length ? { highlights: news.videos } : null;
+  }
+  return null;
+}
+
+/** Content files (news, transfers, highlights): live when the feed is up, bundled otherwise. */
 export async function content(name) {
+  if (BUNDLE) {
+    const live = await liveContent(name).catch(() => null);
+    if (live) return live;
+  }
   const res = await fetch(`data/${name}.json`, { headers: { Accept: 'application/json' } });
   if (!res.ok) throw new Error(`data/${name}.json failed with ${res.status}`);
   return res.json();

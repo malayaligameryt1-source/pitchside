@@ -26,6 +26,12 @@ const CATEGORY_LABELS = {
   report: 'Report',
 };
 
+/** "5 min read" for our own stories, "On ESPN" for a headline we link out to. */
+export function readMeta(a) {
+  if (a.readMinutes) return `<span class="sep">&middot;</span><span>${a.readMinutes} min read</span>`;
+  return `<span class="sep">&middot;</span><span>${esc(a.source || 'Pitchside')}</span>`;
+}
+
 export function categoryLabel(cat) {
   return CATEGORY_LABELS[cat] || cat || 'News';
 }
@@ -53,8 +59,7 @@ export function articleCardHtml(a, { reveal = false, index = 0, eager = false } 
           ${a.competition ? `<span class="badge badge-soft">${esc(a.competition)}</span>` : ''}
           ${a.sample ? '<span class="badge badge-grey">Demo</span>' : ''}
           <span>${esc(timeAgo(a.publishedAt))}</span>
-          <span class="sep">&middot;</span>
-          <span>${a.readMinutes || 3} min read</span>
+          ${readMeta(a)}
         </div>
       </div>
     </a>`;
@@ -83,7 +88,7 @@ export function sideStoryHtml(a) {
       <span class="side-kicker">${esc(categoryLabel(a.category))}${a.competition ? ` &middot; ${esc(a.competition)}` : ''}</span>
       <h3>${esc(a.title)}</h3>
       <p>${esc(a.excerpt)}</p>
-      <span class="side-meta">${esc(timeAgo(a.publishedAt))} &middot; ${a.readMinutes || 3} min read</span>
+      <span class="side-meta">${esc(timeAgo(a.publishedAt))}${a.readMinutes ? ` &middot; ${a.readMinutes} min read` : ` &middot; ${esc(a.source || 'Pitchside')}`}</span>
     </a>`;
 }
 
@@ -191,7 +196,7 @@ export function highlightCardHtml(h, { reveal = false, index = 0 } = {}) {
         <h3 class="card-title">${esc(h.title)}</h3>
         <div class="card-meta">
           <span class="badge badge-soft">${esc(competitionShort(h.competition))}</span>
-          <span>${hasVideo ? 'Watch on YouTube' : 'Official channel'}</span>
+          <span>${hasVideo ? 'Watch on YouTube' : h.channel && /espn/i.test(h.channel) ? 'Watch on ESPN' : 'Official channel'}</span>
         </div>
       </div>
     </a>`;
@@ -347,4 +352,96 @@ export function fillBars(root = document) {
       bar.style.width = `${w}%`;
     });
   });
+}
+
+
+/* ---------------------------------------------------------------- */
+/* squad and form guide                                              */
+/* ---------------------------------------------------------------- */
+
+/** A club's squad: shirt, name, position, age. Same skeleton as the scorers. */
+export function squadHtml(players, { limit = 30 } = {}) {
+  if (!players || !players.length) return '';
+  const order = { G: 0, GK: 0, D: 1, M: 2, F: 3 };
+  const rows = players
+    .slice()
+    .sort((a, b) => (order[a.position] ?? 4) - (order[b.position] ?? 4) || (a.age || 99) - (b.age || 99))
+    .slice(0, limit);
+  return `
+    <div class="scorers squad">
+      ${rows
+        .map(
+          (p) => `
+        <div class="scorer">
+          <span class="rank">${esc(p.jersey || '&ndash;')}</span>
+          <span class="who">
+            <span class="name">${esc(p.name)}</span>
+            <span class="club">${esc(p.positionName || p.position || 'Squad')}${p.age ? ` &middot; ${p.age}` : ''}${
+            p.country ? ` &middot; ${esc(p.country)}` : ''
+          }</span>
+          </span>
+        </div>`
+        )
+        .join('')}
+    </div>`;
+}
+
+/** Last five results for every club, as pips, with the points taken from them. */
+export function formGuideHtml(rows, { limit = 10, showBars = true } = {}) {
+  if (!rows || !rows.length) return '';
+  const shown = rows.slice(0, limit);
+  const max = Math.max(...shown.map((r) => r.points || 0), 1);
+  return `
+    <div class="scorers">
+      ${shown
+        .map(
+          (r, i) => `
+        <div class="scorer">
+          <span class="rank">${String(i + 1).padStart(2, '0')}</span>
+          <span class="who">
+            <span class="name">${esc(r.team)}</span>
+            <span class="club">${formPips(r.form)}</span>
+          </span>
+          <span class="goals">${r.points}<small>PTS</small></span>
+          ${
+            showBars
+              ? `<span class="bar-track"><span class="bar-fill" data-width="${Math.round(((r.points || 0) / max) * 100)}"></span></span>`
+              : ''
+          }
+        </div>`
+        )
+        .join('')}
+    </div>`;
+}
+
+/** Last five results per club, worked out from the matches already on the page. */
+export function formFromMatches(matches, code) {
+  const rows = new Map();
+  const consider = (m) => {
+    if (!m || m.competition.code !== code) return;
+    if (m.status !== 'FT' && m.status !== 'LIVE' && m.status !== 'HT') return;
+    for (const side of ['home', 'away']) {
+      const team = m[side];
+      const other = m[side === 'home' ? 'away' : 'home'];
+      if (!team || !team.name) continue;
+      if (team.score == null || other.score == null) continue;
+      if (!rows.has(team.name)) rows.set(team.name, { team: team.name, form: [], points: 0 });
+      const row = rows.get(team.name);
+      const result = team.score > other.score ? 'W' : team.score < other.score ? 'L' : 'D';
+      row.form.push({ result, at: new Date(m.kickoff).getTime() });
+    }
+  };
+  matches.forEach(consider);
+  return [...rows.values()]
+    .map((row) => {
+      const last = row.form.sort((a, b) => a.at - b.at).slice(-5);
+      return {
+        team: row.team,
+        form: last.map((r) => r.result).join(','),
+        points: last.reduce((sum, r) => sum + (r.result === 'W' ? 3 : r.result === 'D' ? 1 : 0), 0),
+        played: last.length,
+      };
+    })
+    .filter((r) => r.played >= 2)
+    .sort((a, b) => b.points - a.points || b.played - a.played);
 }

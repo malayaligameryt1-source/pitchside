@@ -13,7 +13,8 @@ import {
   slugify,
   emptyState,
 } from './common.js';
-import { matchRowHtml, standingsTableHtml, formPips, scorersHtml, fillBars } from './cards.js';
+import { matchRowHtml, standingsTableHtml, formPips, squadHtml } from './cards.js';
+import * as feed from './live-feed.js';
 import { boot } from './page.js';
 
 const params = new URLSearchParams(window.location.search);
@@ -22,33 +23,42 @@ const slug = params.get('t') || '';
 const headEl = document.getElementById('team-head');
 
 async function resolveTeam() {
-  const bundle = window.PITCHSIDE_DATA;
-  if (bundle && bundle.teams && bundle.teams[slug]) return bundle.teams[slug];
-
-  // live mode: look through the tables the server knows about
   const status = await api('/api/status').catch(() => null);
-  const leagues = (status && status.competitions) || ['PL', 'PD', 'SA', 'BL1', 'FL1', 'ISL'];
-  for (const code of leagues) {
-    const res = await api(`/api/standings?competition=${encodeURIComponent(code)}`).catch(() => null);
-    const table = res && res.standings;
-    if (!table || !table.rows) continue;
-    const row = table.rows.find((r) => slugify(r.team.name) === slug);
-    if (row) {
-      return {
-        slug,
-        name: row.team.name,
-        shortName: row.team.shortName || row.team.name,
-        league: code,
-        leagueName: competitionName(code),
-        position: row.position,
-        points: row.points,
-        played: row.played,
-        goalsFor: row.goalsFor,
-        goalsAgainst: row.goalsAgainst,
-        form: row.form,
-      };
+  const live = status && status.mode === 'api';
+
+  // the feed is up: find the club in the league tables it serves
+  if (live) {
+    const leagues = status.competitions || ['PL', 'PD', 'SA', 'BL1', 'FL1', 'ISL'];
+    for (const code of leagues) {
+      const res = await api(`/api/standings?competition=${encodeURIComponent(code)}`).catch(() => null);
+      const table = res && res.standings;
+      if (!table || !table.rows) continue;
+      const row = table.rows.find((r) => slugify(r.team.name) === slug);
+      if (row) {
+        return {
+          id: row.team.id || null,
+          slug,
+          name: row.team.name,
+          shortName: row.team.shortName || row.team.name,
+          crest: row.team.crest || null,
+          league: code,
+          leagueName: competitionName(code),
+          position: row.position,
+          points: row.points,
+          played: row.played,
+          won: row.won,
+          drawn: row.drawn,
+          lost: row.lost,
+          goalsFor: row.goalsFor,
+          goalsAgainst: row.goalsAgainst,
+          form: row.form,
+        };
+      }
     }
   }
+
+  const bundle = window.PITCHSIDE_DATA;
+  if (bundle && bundle.teams && bundle.teams[slug]) return bundle.teams[slug];
   return null;
 }
 
@@ -119,15 +129,18 @@ async function main() {
   document.getElementById('team-stats').innerHTML = statsHtml(team);
 
   // fixtures and results
-  const res = await api('/api/matches?view=today').catch(() => ({ matches: [] }));
-  const all = res.matches || [];
+  const [recentRes, nextRes] = await Promise.all([
+    api('/api/matches?view=recent').catch(() => ({ matches: [] })),
+    api('/api/matches?view=upcoming').catch(() => ({ matches: [] })),
+  ]);
+  const all = [...(recentRes.matches || []), ...(nextRes.matches || [])];
   const mine = all.filter((m) => slugify(m.home.name) === team.slug || slugify(m.away.name) === team.slug);
   const upcoming = mine.filter((m) => m.status === 'SCHEDULED').sort((a, b) => new Date(a.kickoff) - new Date(b.kickoff));
   const results = mine.filter((m) => m.status === 'FT').sort((a, b) => new Date(b.kickoff) - new Date(a.kickoff));
 
   document.getElementById('team-fixtures').innerHTML = upcoming.length
     ? upcoming.map((m) => matchRowHtml(m, { showCompetition: true })).join('')
-    : emptyState('No fixtures in the sample window', 'The demo covers about a week either side of today.');
+    : emptyState('No fixture listed', 'The feed has no upcoming match for this club right now.');
   document.querySelector('[data-team-fixtures-note]').textContent = upcoming.length
     ? `${esc(dayLabel(upcoming[0].kickoff))}, ${esc(kickoffTime(upcoming[0].kickoff))} next`
     : '';
@@ -136,21 +149,12 @@ async function main() {
     ? results.map((m) => matchRowHtml(m, { showCompetition: true })).join('')
     : emptyState('No results yet');
 
-  // key players from this league's scorer list
-  const scorersRes = await api(`/api/scorers?competition=${encodeURIComponent(team.league)}`).catch(() => null);
-  const scorers = scorersRes && scorersRes.scorers;
-  if (scorers && scorers.rows) {
-    const mineScorers = scorers.rows.filter(
-      (r) => slugify(r.teamName || r.team) === team.slug || r.team === team.shortName
-    );
-    const pool = mineScorers.length ? mineScorers : scorers.rows.slice(0, 4);
-    const heading = document.querySelector('#team-players').previousElementSibling;
-    if (heading && !mineScorers.length) heading.innerHTML = '<h2>League leading scorers</h2><span class="note-inline">Goals</span>';
-    document.getElementById('team-players').innerHTML = scorersHtml({ rows: pool }, { limit: 5 });
-    fillBars();
-  } else {
-    document.getElementById('team-players').innerHTML = emptyState('No player data', 'The demo bundles scorers for league teams only.');
-  }
+  // the squad, from the club's own roster in the feed
+  const squadEl = document.getElementById('team-players');
+  const squad = await feed.getSquad(team.id, team.league).catch(() => null);
+  squadEl.innerHTML = squad
+    ? squadHtml(squad, { limit: 30 })
+    : emptyState('No squad list', 'The feed does not carry a roster for this club.');
 
   // the table, with this club marked
   const tableRes = await api(`/api/standings?competition=${encodeURIComponent(team.league)}`).catch(() => null);

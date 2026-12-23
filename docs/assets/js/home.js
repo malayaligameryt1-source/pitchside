@@ -23,7 +23,8 @@ import {
   highlightCardHtml,
   standingsTableHtml,
   bandKeyHtml,
-  scorersHtml,
+  formGuideHtml,
+  formFromMatches,
   fillBars,
   formPips,
   articleUrl,
@@ -57,8 +58,7 @@ function heroHtml(a) {
           <span>${esc(a.author || 'Pitchside')}</span>
           <span class="sep">&middot;</span>
           <span>${esc(timeAgo(a.publishedAt))}</span>
-          <span class="sep">&middot;</span>
-          <span>${a.readMinutes || 3} min read</span>
+          ${a.readMinutes ? `<span class="sep">&middot;</span><span>${a.readMinutes} min read</span>` : ''}
           ${a.sample ? '<span class="badge badge-grey">Demo</span>' : ''}
         </div>
       </div>
@@ -256,19 +256,21 @@ async function main() {
   /* in pictures */
   pictureStrip();
 
-  /* table + scorers */
+  /* the table, and the form guide beside it */
   try {
-    const [tableRes, scorersRes] = await Promise.all([
-      api('/api/standings?competition=PL'),
-      api('/api/scorers?competition=PL'),
-    ]);
+    const tableRes = await api('/api/standings?competition=PL');
     const table = tableRes.standings;
     if (table) {
       document.getElementById('table-snap').innerHTML = standingsTableHtml(table, { favourite: (getFavourite() || {}).slug || null });
       document.getElementById('table-bands').innerHTML = bandKeyHtml(table.competition.code);
     }
-    if (scorersRes.scorers) {
-      document.getElementById('scorers-snap').innerHTML = scorersHtml(scorersRes.scorers, { limit: 6 });
+    const guideEl = document.getElementById('scorers-snap');
+    if (guideEl) {
+      const recent = await api('/api/matches?view=all').catch(() => ({ matches: [] }));
+      const guide = formFromMatches([...(recent.matches || []), ...matches], 'PL');
+      guideEl.innerHTML = guide.length
+        ? formGuideHtml(guide, { limit: 6 })
+        : emptyState('No results yet this month', 'The form guide fills in as matches finish.');
       fillBars();
     }
   } catch {
@@ -276,7 +278,7 @@ async function main() {
   }
 
   /* transfers */
-  document.getElementById('transfer-preview').innerHTML = transfers.slice(0, 5).map(transferRowHtml).join('');
+  document.getElementById('transfer-preview').innerHTML = transfers.slice(0, 5).map(sideStoryHtml).join('');
 
   /* highlights */
   document.getElementById('highlights-grid').innerHTML = highlights

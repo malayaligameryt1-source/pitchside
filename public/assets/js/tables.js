@@ -1,7 +1,7 @@
 /** League tables, banded, with the top scorers beside them. */
 
 import { api, esc, competitionName, getFavourite, emptyState, slugify } from './common.js';
-import { standingsTableHtml, bandKeyHtml, scorersHtml, fillBars } from './cards.js';
+import { standingsTableHtml, bandKeyHtml, formGuideHtml, formFromMatches, fillBars } from './cards.js';
 import { boot } from './page.js';
 
 const FALLBACK = ['PL', 'PD', 'SA', 'BL1', 'FL1', 'ISL'];
@@ -35,14 +35,14 @@ async function show(code) {
   scorersEl.innerHTML = '';
 
   let table = null;
-  let scorers = null;
+  let matches = [];
   try {
-    const [t, s] = await Promise.all([
+    const [t, m] = await Promise.all([
       api(`/api/standings?competition=${encodeURIComponent(code)}`),
-      api(`/api/scorers?competition=${encodeURIComponent(code)}`),
+      api('/api/matches?view=all').catch(() => ({ matches: [] })),
     ]);
     table = t.standings;
-    scorers = s.scorers;
+    matches = m.matches || [];
   } catch {
     table = null;
   }
@@ -62,12 +62,13 @@ async function show(code) {
       : 'Positions are ordered by points, then goal difference, then goals scored.';
   }
 
-  if (scorers && scorers.rows && scorers.rows.length) {
-    scorersEl.innerHTML = scorersHtml(scorers, { limit: 10 });
+  const guide = formFromMatches(matches, code);
+  if (guide.length) {
+    scorersEl.innerHTML = formGuideHtml(guide, { limit: 10 });
     fillBars();
-    scorersNote.textContent = `${competitionName(code)}`;
+    scorersNote.textContent = `Last five in ${competitionName(code)}`;
   } else {
-    scorersEl.innerHTML = emptyState('No scorer list', 'This competition does not publish one.');
+    scorersEl.innerHTML = emptyState('No form yet', 'It fills in as matches finish.');
     scorersNote.textContent = '';
   }
 
@@ -96,7 +97,9 @@ async function show(code) {
 async function main() {
   const { status } = await boot();
 
-  if (window.PITCHSIDE_DATA && window.PITCHSIDE_DATA.standings) {
+  if (status && status.mode === 'api' && Array.isArray(status.competitions) && status.competitions.length) {
+    state.leagues = status.competitions.filter((c) => c !== 'CL');
+  } else if (window.PITCHSIDE_DATA && window.PITCHSIDE_DATA.standings) {
     state.leagues = Object.keys(window.PITCHSIDE_DATA.standings);
   } else if (status && status.mode === 'sample') {
     // the bundled demo covers the ISL as well; football-data.org does not

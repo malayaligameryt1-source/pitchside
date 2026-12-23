@@ -36,18 +36,32 @@ To change it, edit `site/classic/` and rebuild. A slim strip at the top of each
 classic page links back to the current site, and the footer of every current
 page links to the classic one. Nothing else in the classic files was modified.
 
-## The live-data split
+## Where the data comes from now
 
-| | Static copy (`docs/`) | Server (`node server.js`) |
+The published copy runs on a live feed. There is no server and no key: the
+browser reads ESPN's public scoreboard and news services directly
+(`site.api.espn.com`), which send `Access-Control-Allow-Origin: *` and need no
+sign-up. `public/assets/js/live-feed.js` maps those responses into the same
+shapes `lib/providers.js` produces on the server, so the pages did not change
+shape. `common.js` asks the live feed first and falls back to the bundled
+`assets/data.js` if it cannot be reached, and the page says which one it is on.
+
+| | Published copy (`docs/`) | Server (`node server.js`) |
 | --- | --- | --- |
-| Scores | demo data, minutes simulated in the browser | football-data.org or API-Football |
-| Refresh | every 12s, locally | every 45s (live) / 15s on the API-Football adapter |
+| Scores | live from ESPN, polled every 40s while a match is in play | football-data.org or API-Football |
+| Tables, squads, news | live from ESPN | demo data |
 | Key needed | no | yes, in `.env` |
-| Says so on screen | "Demo live" and "Simulated" | "Live" and the time of the last update |
+| Says so on screen | "ESPN" in the pill, time of last update in the rail | "Live" and the time of the last update |
+| Offline | falls back to the bundled demo and says "Simulated" | demo data |
 
-The static copy cannot hold a key, and no key is ever committed. Real scores
-need the server version: `node server.js` locally, or a Node host such as
-Render with `FOOTBALL_DATA_KEY` set in its environment.
+What is live on the published copy: scores, minutes, fixtures, results, league
+tables, club squads, headlines with their opening lines, transfer stories and
+ESPN video clips. What is not: player-level season stats (top scorers), line-ups
+and goal scorers inside a match. Those need a licensed feed; the pages either
+leave the panel out or say the feed does not carry it.
+
+Headlines and opening lines are ESPN's. The site links out to the full report
+and does not copy their article text or their photographs.
 
 ## Rebuilding after an edit
 

@@ -45,26 +45,22 @@ node tools/build-pages.js   # public/*.html from the fragments in site/pages
 node tools/build.js         # docs/, with assets/data.js and .nojekyll
 ```
 
-## Demo data and real data are different things
+## Where the data comes from
 
-The published copy on GitHub Pages has no server, so it runs on the demo data in
-`data/sample.json`: matches, tables, scorers and the club index. The minutes in
-the rail tick locally, and the page says **Demo live** and **Simulated** so
-nobody mistakes it for a scoreboard.
+The published copy on GitHub Pages has no server, so it reads ESPN's public
+scoreboard and news services straight from the browser: scores, minutes,
+fixtures, results, league tables, squads and headlines, refreshed every 40
+seconds while a match is in play. No key, no sign-up, nothing secret in the
+repository. `public/assets/js/live-feed.js` does the mapping and
+`common.js` falls back to the bundled demo copy in `assets/data.js` when the
+feed cannot be reached, saying so on screen.
 
-Real scores need the server version and a key in `.env`. Then the rail polls the
-feed, the header says **Live**, and the rail shows the time of the last
-successful poll rather than claiming to be instant.
+Headlines and opening lines are ESPN's and link out to the full report; the
+site does not republish their articles or their pictures. ESPN's feed is a
+public, unofficial feed, not a licensed data service.
 
-```
-PROVIDER=football-data        # or api-football
-FOOTBALL_DATA_KEY=...
-API_FOOTBALL_KEY=...
-COMPETITIONS=PL,PD,BL1,SA,FL1,CL
-SEASON=2026
-```
-
-A key never goes in the repo and never goes in `docs/`.
+The server version (`node server.js`) still takes a key in `.env` and uses
+football-data.org or API-Football.
 
 ## What live data actually costs (checked 23 December 2026)
 

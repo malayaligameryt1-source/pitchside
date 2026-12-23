@@ -2,6 +2,7 @@
 
 import { api, esc, crestHtml, competitionName, kickoffLong, isLive, dayLabel, emptyState, slugify } from './common.js';
 import { standingsTableHtml } from './cards.js';
+import * as feed from './live-feed.js';
 import { boot } from './page.js';
 import { mountCountdowns } from './live.js';
 
@@ -37,13 +38,14 @@ function scoreboard(m) {
     m.status === 'SCHEDULED' ? ` <span data-countdown="${esc(m.kickoff)}"></span>` : ''
   }</div>
       <div class="sb-meta">
-        <span>${esc(dayLabel(m.kickoff))}, ${esc(kickoffLong(m.kickoff))}</span>
+        <span>${esc(kickoffLong(m.kickoff))}</span>
         ${m.venue ? `<span>${esc(m.venue)}</span>` : ''}
       </div>
     </div>`;
 }
 
 async function render() {
+  await feed.refreshLive().catch(() => {});
   const res = await api(`/api/match/${encodeURIComponent(id)}`).catch(() => null);
   const m = res && res.match;
 
@@ -62,6 +64,7 @@ async function render() {
     <dt>Venue</dt><dd>${esc(m.venue || 'Not listed')}</dd>
     <dt>Status</dt><dd>${esc(m.status)}${m.minute ? ` &middot; ${m.minute}&#39;` : ''}</dd>
     ${m.matchday ? `<dt>Matchday</dt><dd>${m.matchday}</dd>` : ''}
+    ${m.espnUrl ? `<dt>Match centre</dt><dd><a href="${esc(m.espnUrl)}" target="_blank" rel="noopener noreferrer">On ESPN</a></dd>` : ''}
   `;
 
   // where they sit: the two rows from the league table
@@ -82,9 +85,7 @@ async function render() {
 async function main() {
   await boot();
   await render();
-  setInterval(() => {
-    if (!window.PITCHSIDE_DATA) render();
-  }, 30000);
+  setInterval(render, 45000);
 }
 
 main();

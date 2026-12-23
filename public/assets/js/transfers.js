@@ -1,7 +1,7 @@
 /** Transfers: league filter and state filter, instant. */
 
 import { content, esc, competitionName, emptyState, mountReveal } from './common.js';
-import { transferRowHtml } from './cards.js';
+import { sideStoryHtml } from './cards.js';
 import { boot } from './page.js';
 
 const state = { rows: [], league: 'all', status: 'all' };
@@ -40,8 +40,8 @@ function render() {
   );
   countEl.textContent = `${rows.length} ${rows.length === 1 ? 'line' : 'lines'}`;
   listEl.innerHTML = rows.length
-    ? rows.map(transferRowHtml).join('')
-    : emptyState('Nothing matches', 'Try another league or set the state back to Everything.');
+    ? rows.map(sideStoryHtml).join('')
+    : emptyState('Nothing on the wire', 'No transfer stories in the feed for that league just now.');
 }
 
 async function main() {
@@ -60,12 +60,10 @@ async function main() {
     render();
   });
 
+  // the wire is a list of real stories now, so the "done / advanced / rumour"
+  // chips have nothing to sort: hide them rather than lie about the state
   document.querySelectorAll('[data-status]').forEach((chip) => {
-    chip.addEventListener('click', () => {
-      state.status = chip.dataset.status;
-      document.querySelectorAll('[data-status]').forEach((c) => c.setAttribute('aria-pressed', String(c === chip)));
-      render();
-    });
+    chip.hidden = true;
   });
 }
 
