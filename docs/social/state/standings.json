@@ -1,0 +1,73 @@
+{
+  "ISL": {
+    "date": "2026-12-23",
+    "matchday": null,
+    "rows": [
+      {
+        "team": "Bengaluru FC",
+        "position": 1,
+        "points": 21
+      },
+      {
+        "team": "Mohun Bagan Super Giant",
+        "position": 2,
+        "points": 20
+      },
+      {
+        "team": "NorthEast United FC",
+        "position": 3,
+        "points": 18
+      },
+      {
+        "team": "Chennaiyin FC",
+        "position": 4,
+        "points": 18
+      },
+      {
+        "team": "FC GOA",
+        "position": 5,
+        "points": 18
+      },
+      {
+        "team": "Kerala Blasters FC",
+        "position": 6,
+        "points": 14
+      },
+      {
+        "team": "Sporting Club Delhi",
+        "position": 7,
+        "points": 13
+      },
+      {
+        "team": "Punjab FC",
+        "position": 8,
+        "points": 13
+      },
+      {
+        "team": "East Bengal FC",
+        "position": 9,
+        "points": 11
+      },
+      {
+        "team": "Churchill Brothers",
+        "position": 10,
+        "points": 10
+      },
+      {
+        "team": "Mumbai City FC",
+        "position": 11,
+        "points": 6
+      },
+      {
+        "team": "Odisha FC",
+        "position": 12,
+        "points": 3
+      },
+      {
+        "team": "Inter Kashi",
+        "position": 13,
+        "points": 2
+      }
+    ]
+  }
+}

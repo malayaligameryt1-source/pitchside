@@ -1,0 +1,19 @@
+{
+  "name": "pitchside-instagram",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Turns Pitchside's own match data and stories into Instagram-ready cards and posts them.",
+  "type": "commonjs",
+  "scripts": {
+    "assemble": "node assemble.js",
+    "render": "node assemble.js --render-only",
+    "publish": "node publish.js",
+    "check": "node publish.js --check"
+  },
+  "dependencies": {
+    "puppeteer-core": "^24.0.0"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}

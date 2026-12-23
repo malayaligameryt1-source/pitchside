@@ -35,6 +35,16 @@ function copyDir(from, to) {
 
 const sample = JSON.parse(fs.readFileSync(path.join(DATA, 'sample.json'), 'utf8'));
 
+// docs/social is not built from anything here: it is the Instagram card queue,
+// written by tools/instagram/assemble.js. It is set aside and put back so a
+// rebuild never eats a day's cards.
+const SOCIAL = path.join(DOCS, 'social');
+const SOCIAL_HOLD = path.join(ROOT, '.social-hold');
+if (fs.existsSync(SOCIAL)) {
+  fs.rmSync(SOCIAL_HOLD, { recursive: true, force: true });
+  copyDir(SOCIAL, SOCIAL_HOLD);
+}
+
 const bundle = {
   builtAt: new Date().toISOString(),
   defaultCompetition: sample.defaultCompetition || 'PL',
@@ -77,6 +87,12 @@ for (const file of fs.readdirSync(DOCS)) {
     fs.writeFileSync(full, html);
     pages += 1;
   }
+}
+
+// the Instagram cards go back exactly as they were
+if (fs.existsSync(SOCIAL_HOLD)) {
+  copyDir(SOCIAL_HOLD, SOCIAL);
+  fs.rmSync(SOCIAL_HOLD, { recursive: true, force: true });
 }
 
 // no Jekyll, so folders beginning with an underscore are served as they are

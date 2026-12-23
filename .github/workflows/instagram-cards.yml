@@ -1,0 +1,105 @@
+name: Instagram cards
+
+# Builds the day's cards from the live feed, commits them, and - only when the
+# account owner has switched it on - publishes the queue to Instagram.
+#
+# Times are UTC. 03:15 UTC is 08:45 in Kerala (the morning card, before the
+# school-and-work scroll), 16:45 UTC is 22:15 (after an evening kick-off).
+
+on:
+  schedule:
+    - cron: '15 3 * * *'
+    - cron: '45 16 * * *'
+  workflow_dispatch:
+    inputs:
+      max:
+        description: 'Most cards to build in this run'
+        default: '3'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: instagram-cards
+  cancel-in-progress: false
+
+jobs:
+  cards:
+    runs-on: ubuntu-latest
+    env:
+      SITE_URL: ${{ vars.SITE_URL || 'https://malayaligameryt1-source.github.io/pitchside' }}
+      IG_HANDLE: ${{ vars.IG_HANDLE || 'pitchside' }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: true
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: npm
+          cache-dependency-path: tools/instagram/package-lock.json
+
+      - name: Install the card tools
+        run: npm ci --prefix tools/instagram
+
+      - name: Chrome, for photographing the cards
+        run: google-chrome --version || chromium --version
+
+      - name: Build the day's cards
+        run: node tools/instagram/assemble.js --max "${{ github.event.inputs.max || '3' }}"
+
+      - name: Commit the cards
+        id: commit
+        run: |
+          set -euo pipefail
+          git config user.name "pitchside-cards"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add docs/social
+          if git diff --cached --quiet; then
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+            echo "no new cards"
+          else
+            git commit -m "social: cards for $(date -u +%F)"
+            git push
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      # Instagram fetches the image itself, so the file has to be live on Pages
+      # before a container is created. Pages takes a minute; give it five.
+      - name: Wait for the images to be public
+        if: ${{ steps.commit.outputs.changed == 'true' }}
+        run: |
+          set -euo pipefail
+          url=$(node -e "
+            const fs=require('fs');
+            const dir='docs/social/queue';
+            const days=fs.existsSync(dir)?fs.readdirSync(dir).sort().reverse():[];
+            const q=JSON.parse(fs.readFileSync(dir+'/'+days[0],'utf8'));
+            const item=q.items.find(i=>i.status!=='published');
+            if(item) console.log(item.imageUrl);
+          ")
+          if [ -z "${url:-}" ]; then echo "nothing queued"; exit 0; fi
+          echo "waiting for $url"
+          for i in $(seq 1 30); do
+            code=$(curl -s -o /dev/null -w '%{http_code}' "$url" || true)
+            if [ "$code" = "200" ]; then echo "live"; exit 0; fi
+            sleep 10
+          done
+          echo "image still not public after five minutes"; exit 1
+
+      - name: Publish the queue
+        if: ${{ vars.IG_PUBLISH_ENABLED == 'true' && steps.commit.outputs.changed == 'true' }}
+        env:
+          IG_USER_ID: ${{ secrets.IG_USER_ID }}
+          IG_ACCESS_TOKEN: ${{ secrets.IG_ACCESS_TOKEN }}
+        run: node tools/instagram/publish.js --max 3
+
+      - name: Record what went out
+        if: ${{ vars.IG_PUBLISH_ENABLED == 'true' && steps.commit.outputs.changed == 'true' }}
+        run: |
+          set -euo pipefail
+          git add docs/social
+          if git diff --cached --quiet; then exit 0; fi
+          git commit -m "social: published $(date -u +%F)"
+          git push
