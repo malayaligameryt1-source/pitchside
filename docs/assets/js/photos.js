@@ -93,23 +93,19 @@ function hash(str) {
   return h;
 }
 
-/** Which picture a story gets. Category first, then a stable hash, so a story
- *  keeps its picture between visits and the front page never repeats one twice
- *  in a row. */
-const BY_CATEGORY = {
-  analysis: ['action', 'ball', 'goals', 'stadium-night'],
-  report: ['women', 'street', 'kids', 'crowd'],
-  transfer: ['training', 'fans', 'crowd', 'ball'],
-  preview: ['stadium-night', 'fans', 'goals', 'action'],
-  news: ['fans', 'crowd', 'kids', 'street', 'ball', 'women'],
-};
+/** Which picture a story gets.
+ *
+ *  One pool, walked from a stable per-story offset plus the card's position on
+ *  the page. The offset keeps a story's picture the same between visits; the
+ *  position is what stops four news stories in a row from all drawing the same
+ *  photograph. The lead picture is its own thing, so it is not in the pool. */
+const POOL = ['stadium-night', 'fans', 'action', 'ball', 'women', 'kids', 'street', 'training', 'goals', 'crowd'];
 
 export function photoForArticle(a, index = 0) {
-  if (!a) return PHOTO_KEYS[index % PHOTO_KEYS.length];
+  if (!a) return POOL[index % POOL.length];
   if (a.image && PHOTOS[a.image]) return a.image;
-  const list = BY_CATEGORY[a.category] || BY_CATEGORY.news;
   const seed = hash(String(a.id || a.slug || index));
-  return list[seed % list.length];
+  return POOL[(seed + index) % POOL.length];
 }
 
 const HL_ORDER = ['stadium-night', 'action', 'women', 'fans', 'kids', 'goals', 'crowd', 'street', 'ball', 'training'];
