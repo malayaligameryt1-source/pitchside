@@ -314,6 +314,15 @@ body { counter-reset: sec; }
 .section-head .more:hover { color: var(--red); }
 
 /* page title block */
+/* The lead story is painted after the feed answers. Reserve its space so the
+   sections below do not jump when it lands. */
+#lead {
+  min-height: clamp(340px, 46vh, 430px);
+}
+@media (min-width: 900px) {
+  #lead { min-height: 470px; }
+}
+
 .page-head {
   padding-bottom: 14px;
   margin-bottom: 18px;
