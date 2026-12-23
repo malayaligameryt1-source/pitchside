@@ -11,6 +11,7 @@ import {
   getFavourite,
   isLive,
   mountReveal,
+  mountCounts,
   emptyState,
   untilParts,
 } from './common.js';
@@ -30,6 +31,7 @@ import {
 } from './cards.js';
 import { boot } from './page.js';
 import { mountCountdowns } from './live.js';
+import { PHOTOS, photoImg, photoCreditHtml } from './photos.js';
 
 const lead = document.getElementById('lead');
 const side = document.getElementById('side');
@@ -44,6 +46,7 @@ async function loadAll() {
 }
 
 function heroHtml(a) {
+  const key = a.image && PHOTOS[a.image] ? a.image : 'silhouette';
   return `
     <div class="hero">
       <div class="hero-inner">
@@ -59,8 +62,32 @@ function heroHtml(a) {
           ${a.sample ? '<span class="badge badge-grey">Demo</span>' : ''}
         </div>
       </div>
-      <div class="hero-bg"><div class="cover ${esc(a.cover || 'cover-1')}"></div></div>
+      <div class="hero-bg">
+        <div class="cover ${esc(a.cover || 'cover-1')}"></div>
+        ${photoImg(key, { cls: 'photo hero-photo', wide: true, eager: true, sizes: '(min-width: 1000px) 700px, 96vw' })}
+        <span class="hero-credit">Picture: ${photoCreditHtml(key)}</span>
+      </div>
     </div>`;
+}
+
+/* Five pictures, scrolled sideways on a phone. Atmosphere only, captioned as
+   such, with the photographer named. */
+const PICTURE_STRIP = ['stadium-night', 'street', 'fans', 'kids', 'action'];
+
+function pictureStrip() {
+  const mount = document.getElementById('photo-strip');
+  if (!mount) return;
+  mount.innerHTML = PICTURE_STRIP.map((key, i) => {
+    const p = PHOTOS[key];
+    return `
+      <figure class="photo-card" style="--i:${i}">
+        <div class="photo-frame">${photoImg(key, { sizes: '(min-width: 1000px) 300px, 70vw' })}</div>
+        <figcaption>
+          <span class="photo-cap">${esc(p.caption)}</span>
+          <span class="photo-credit">${photoCreditHtml(key)}</span>
+        </figcaption>
+      </figure>`;
+  }).join('');
 }
 
 function statsBand(matches) {
@@ -79,11 +106,12 @@ function statsBand(matches) {
     const el = document.querySelector(`[data-stat="${key}"]`);
     if (el) el.innerHTML = html;
   };
-  set('live', `${live.length}${live.length ? ' <small>now</small>' : ''}`);
+  set('live', `<span data-count="${live.length}">${live.length}</span>${live.length ? ' <small>now</small>' : ''}`);
   const liveStat = document.querySelector('[data-stat="live"]');
   if (liveStat) liveStat.closest('.stat').classList.toggle('is-live', live.length > 0);
-  set('goals', String(goals));
-  set('leagues', String(leagues));
+  set('goals', `<span data-count="${goals}">${goals}</span>`);
+  set('leagues', `<span data-count="${leagues}">${leagues}</span>`);
+  mountCounts();
   if (next) {
     set('next', `<span data-countdown="${esc(next.kickoff)}" style="font-size:16px"></span>`);
     mountCountdowns();
@@ -220,7 +248,13 @@ async function main() {
 
   /* latest */
   const grid = document.getElementById('latest-grid');
-  grid.innerHTML = rest.slice(3, 9).map((a) => articleCardHtml(a, { reveal: true })).join('');
+  grid.innerHTML = rest
+    .slice(3, 9)
+    .map((a, i) => articleCardHtml(a, { reveal: true, index: i + 1 }))
+    .join('');
+
+  /* in pictures */
+  pictureStrip();
 
   /* table + scorers */
   try {
@@ -247,7 +281,7 @@ async function main() {
   /* highlights */
   document.getElementById('highlights-grid').innerHTML = highlights
     .slice(0, 3)
-    .map((h) => highlightCardHtml(h, { reveal: true }))
+    .map((h, i) => highlightCardHtml(h, { reveal: true, index: i }))
     .join('');
 
   await mountFavourite(matches);

@@ -2318,3 +2318,464 @@ html[data-theme="night"] mark { background: rgba(226, 86, 74, 0.22); }
 @media (min-width: 860px) {
   .front .hero .hero-bg { max-height: 420px; }
 }
+
+/* ==========================================================================
+   EDITION 3 - photographs, motion, a night edition that covers the whole paper
+
+   The light theme is still the printed sports page. Photographs are printed in
+   it: grayscale, multiplied into the newsprint, screened with a halftone dot.
+   The night edition keeps the colour and puts the paper on ink black.
+
+   Everything that moves is wrapped in prefers-reduced-motion guards.
+   ========================================================================== */
+
+/* ---------- theme tokens ---------- */
+
+html[data-theme="paper"] {
+  color-scheme: light;
+  --shadow: rgba(22, 20, 14, 0.5);
+}
+
+html[data-theme="night"] {
+  color-scheme: dark;
+
+  --paper: #0d0f0d;
+  --paper-2: #141714;
+  --paper-3: #1c201b;
+
+  --ink: #f4efe1;
+  --ink-2: #cbc4b1;
+  --ink-3: #8f8877;
+
+  --rule: #2b2f28;
+  --rule-2: #3f4539;
+
+  --red: #ff5a48;
+  --red-soft: #2c1613;
+  --red-deep: #ff8d80;
+
+  --green: #57a37e;
+  --navy: #83a8dd;
+  --ochre: #d8a952;
+  --plum: #c67fa4;
+  --slate: #94a7b0;
+
+  --shadow: rgba(0, 0, 0, 0.55);
+}
+
+html[data-theme="night"] body {
+  background:
+    radial-gradient(1100px 520px at 50% -12%, rgba(255, 90, 72, 0.1), transparent 62%),
+    radial-gradient(900px 460px at 108% -4%, rgba(88, 132, 220, 0.08), transparent 60%),
+    var(--paper);
+  background-repeat: no-repeat;
+}
+
+html[data-theme="night"] {
+  scrollbar-color: #3a3f37 #0d0f0d;
+}
+
+html[data-theme="night"] ::selection {
+  background: var(--red);
+  color: #0d0f0d;
+}
+
+/* the moon turns into a sun */
+.icon-sun { display: none; }
+html[data-theme="night"] .icon-moon { display: none; }
+html[data-theme="night"] .icon-sun { display: inline-block; }
+
+/* ---------- photographs ---------- */
+
+.photo {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+  transform-origin: 50% 50%;
+  transition: transform 0.8s cubic-bezier(0.2, 0.7, 0.2, 1), filter 0.4s ease;
+}
+
+/* the printed picture: ink on newsprint, screened */
+html[data-theme="paper"] .photo {
+  filter: grayscale(1) contrast(1.16) brightness(1.03);
+  mix-blend-mode: multiply;
+}
+
+/* at night the colour comes back */
+html[data-theme="night"] .photo {
+  filter: saturate(1.06) contrast(1.04) brightness(0.94);
+}
+
+/* the halftone screen that makes it read as print */
+.card-media::after,
+.hero-bg::after,
+.article-hero::after,
+.hl-media::after,
+.photo-frame::after,
+.row-card .thumb::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+  background-image: radial-gradient(rgba(22, 20, 14, 0.55) 0.7px, transparent 1.05px);
+  background-size: 3px 3px;
+  opacity: 0.26;
+  mix-blend-mode: multiply;
+}
+
+html[data-theme="night"] .card-media::after,
+html[data-theme="night"] .hero-bg::after,
+html[data-theme="night"] .article-hero::after,
+html[data-theme="night"] .hl-media::after,
+html[data-theme="night"] .photo-frame::after,
+html[data-theme="night"] .row-card .thumb::after {
+  background-image: radial-gradient(rgba(0, 0, 0, 0.85) 0.7px, transparent 1.05px);
+  opacity: 0.16;
+}
+
+/* the plate behind a picture would tint it, so the picture covers it */
+.card-media .cover,
+.row-card .thumb .cover,
+.hl-media .cover,
+.hero-bg .cover,
+.article-hero .cover { display: none; }
+
+.card-media,
+.row-card .thumb,
+.hl-media,
+.hero-bg,
+.article-hero,
+.photo-frame { background: var(--paper-3); }
+
+/* labels sit above the picture and the screen */
+.card-media .badge-cat { z-index: 3; }
+.hl-play,
+.hl-channel { z-index: 3; }
+
+/* pictures answer the pointer */
+a.card .photo,
+.photo-card .photo { transform: scale(1.001); }
+a.card:hover .photo,
+.photo-card:hover .photo { transform: scale(1.055); }
+a.card:hover .card-media,
+a.card:hover .thumb,
+a.card:hover .hl-media { box-shadow: 0 14px 34px -22px var(--shadow); }
+.card-media,
+.row-card .thumb,
+.hl-media { transition: box-shadow 0.3s ease; }
+
+/* ---------- the lead picture ---------- */
+
+.hero .hero-bg {
+  position: relative;
+  overflow: hidden;
+  border: 1px solid var(--ink);
+}
+
+.hero-photo {
+  animation: kenburns 30s ease-in-out infinite alternate;
+}
+
+@keyframes kenburns {
+  from { transform: scale(1.02) translate3d(0, 0, 0); }
+  to { transform: scale(1.13) translate3d(-1.6%, -2.2%, 0); }
+}
+
+/* a vignette so the credit stays legible */
+.hero-bg::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+  background: linear-gradient(180deg, rgba(22, 20, 14, 0) 52%, rgba(22, 20, 14, 0.52) 100%);
+}
+
+.hero-credit {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  z-index: 3;
+  padding: 3px 7px;
+  background: rgba(244, 240, 228, 0.92);
+  color: #16140e;
+  font-family: var(--sans);
+  font-size: 8.5px;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+.hero-credit a { color: inherit; text-decoration: underline; text-underline-offset: 2px; }
+
+html[data-theme="night"] .hero-credit {
+  background: rgba(13, 15, 13, 0.82);
+  color: #f4efe1;
+}
+
+/* the lead headline arrives, a beat after the picture */
+.hero-inner > * {
+  animation: rise 0.7s cubic-bezier(0.2, 0.75, 0.2, 1) both;
+}
+.hero-inner > *:nth-child(1) { animation-delay: 0.04s; }
+.hero-inner > *:nth-child(2) { animation-delay: 0.1s; }
+.hero-inner > *:nth-child(3) { animation-delay: 0.18s; }
+.hero-inner > *:nth-child(4) { animation-delay: 0.26s; }
+
+@keyframes rise {
+  from { opacity: 0; transform: translateY(14px); }
+  to { opacity: 1; transform: none; }
+}
+
+/* ---------- in pictures ---------- */
+
+.photo-strip {
+  display: flex;
+  gap: 14px;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+  margin: 0 calc(var(--gutter) * -1);
+  padding: 2px var(--gutter) 6px;
+}
+.photo-strip::-webkit-scrollbar { display: none; }
+
+.photo-card {
+  flex: 0 0 min(76vw, 330px);
+  margin: 0;
+  scroll-snap-align: start;
+}
+
+.photo-frame {
+  position: relative;
+  aspect-ratio: 4 / 3;
+  overflow: hidden;
+  border: 1px solid var(--ink);
+}
+
+.photo-card figcaption {
+  display: grid;
+  gap: 3px;
+  margin-top: 8px;
+}
+
+.photo-cap {
+  font-family: var(--serif);
+  font-style: italic;
+  font-size: 13px;
+  line-height: 1.38;
+  color: var(--ink-2);
+  text-wrap: pretty;
+}
+
+.photo-credit,
+.article-caption .photo-credit {
+  font-family: var(--sans);
+  font-size: 8.5px;
+  font-weight: 600;
+  letter-spacing: 0.11em;
+  text-transform: uppercase;
+  color: var(--ink-3);
+}
+.photo-credit a { text-decoration: underline; text-underline-offset: 2px; }
+.photo-credit a:hover { color: var(--red); }
+
+/* ---------- article picture and caption ---------- */
+
+.article-hero { max-height: 460px; }
+
+.article-caption {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 12px;
+  margin: -14px 0 24px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--rule);
+}
+.article-caption .photo-cap { font-size: 12.5px; }
+
+/* ---------- motion: the page itself ---------- */
+
+.page-progress {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 2px;
+  z-index: 70;
+  pointer-events: none;
+}
+.page-progress i {
+  display: block;
+  height: 100%;
+  background: var(--red);
+  transform: scaleX(0);
+  transform-origin: 0 50%;
+  transition: transform 0.12s linear;
+}
+
+.site-header { transition: background 0.25s ease, box-shadow 0.25s ease; }
+.site-header .wrap { transition: height 0.25s ease; }
+
+body.is-scrolled .site-header {
+  background: color-mix(in srgb, var(--paper) 86%, transparent);
+  backdrop-filter: blur(12px) saturate(1.15);
+  -webkit-backdrop-filter: blur(12px) saturate(1.15);
+  box-shadow: 0 10px 28px -24px var(--shadow);
+}
+body.is-scrolled .site-header .wrap { height: 46px; }
+
+/* cards come up in a short stagger, not all at once */
+.grid > .reveal:nth-child(1) { --d: 0ms; }
+.grid > .reveal:nth-child(2) { --d: 55ms; }
+.grid > .reveal:nth-child(3) { --d: 110ms; }
+.grid > .reveal:nth-child(4) { --d: 165ms; }
+.grid > .reveal:nth-child(5) { --d: 220ms; }
+.grid > .reveal:nth-child(6) { --d: 275ms; }
+
+.reveal {
+  transition-duration: 0.6s;
+  transition-timing-function: cubic-bezier(0.2, 0.75, 0.2, 1);
+  transition-delay: var(--d, 0ms);
+}
+
+/* the night edition opens as a circle out of the toggle */
+html.theme-transition::view-transition-old(root),
+html.theme-transition::view-transition-new(root) { animation: none; }
+::view-transition-old(root) { z-index: 1; }
+::view-transition-new(root) { z-index: 2; }
+
+/* page to page, where the browser supports it */
+@view-transition { navigation: auto; }
+
+@media (prefers-reduced-motion: reduce) {
+  .hero-photo,
+  .hero-inner > * { animation: none; }
+  .photo,
+  a.card:hover .photo,
+  .photo-card:hover .photo { transition: none; transform: none; }
+  .page-progress i { transition: none; }
+  .site-header,
+  .site-header .wrap { transition: none; }
+}
+
+/* ---------- night edition: the rest of the paper ---------- */
+
+html[data-theme="night"] .cover-2,
+html[data-theme="night"] .cover-5,
+html[data-theme="night"] .hl-4 {
+  --plate: #23281f;
+  --mark: rgba(244, 239, 225, 0.42);
+  --dots: rgba(244, 239, 225, 0.22);
+  background-image: none;
+}
+
+html[data-theme="night"] a.card:hover { background: rgba(255, 255, 255, 0.035); }
+
+html[data-theme="night"] .site-header { border-bottom-color: var(--rule); box-shadow: none; }
+html[data-theme="night"] .top-nav a[aria-current="page"] { background: rgba(255, 255, 255, 0.06); }
+html[data-theme="night"] .top-nav a:hover { background: rgba(255, 255, 255, 0.04); }
+
+html[data-theme="night"] .tabbar {
+  background: rgba(13, 15, 13, 0.92);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+}
+
+html[data-theme="night"] .badge-amber {
+  color: var(--ochre);
+  border-color: rgba(216, 169, 82, 0.45);
+  background: rgba(216, 169, 82, 0.12);
+}
+html[data-theme="night"] .badge-green {
+  color: var(--green);
+  border-color: rgba(87, 163, 126, 0.45);
+  background: rgba(87, 163, 126, 0.12);
+}
+html[data-theme="night"] .notice code { background: rgba(255, 90, 72, 0.12); }
+html[data-theme="night"] .skeleton {
+  background: linear-gradient(90deg, var(--paper-2) 0%, var(--paper-3) 50%, var(--paper-2) 100%);
+  background-size: 200% 100%;
+}
+html[data-theme="night"] .fav-btn:hover { background: var(--ink); color: var(--paper); }
+html[data-theme="night"] .skip-link { background: var(--ink); color: var(--paper); }
+
+/* tables and rows read on ink too */
+html[data-theme="night"] .table-wrap table tbody tr:hover { background: rgba(255, 255, 255, 0.04); }
+html[data-theme="night"] .match-row:hover { background: rgba(255, 255, 255, 0.04); }
+
+/* ---------- phones ---------- */
+
+@media (max-width: 640px) {
+  .front .hero .hero-bg { max-height: 300px; }
+  .hero-photo { animation-duration: 34s; }
+  .card-media::after,
+  .hl-media::after,
+  .row-card .thumb::after { opacity: 0.2; }
+  .photo-strip { gap: 10px; }
+  .photo-card { flex-basis: min(80vw, 300px); }
+  .article-hero { max-height: 280px; }
+}
+
+@media print {
+  .photo { filter: grayscale(1); }
+  .page-progress, .hero-credit { display: none; }
+}
+
+/* ---------- picture credits page ---------- */
+
+.credits-list {
+  display: grid;
+  gap: 0;
+  border-top: 3px solid var(--ink);
+}
+
+.credit-row {
+  display: grid;
+  grid-template-columns: 84px 1fr;
+  gap: 14px;
+  align-items: center;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--rule);
+}
+
+.credit-thumb {
+  width: 84px;
+  height: 84px;
+  object-fit: cover;
+  border: 1px solid var(--ink);
+  background: var(--paper-3);
+  filter: grayscale(1) contrast(1.1);
+}
+html[data-theme="night"] .credit-thumb { filter: none; }
+
+.credit-what {
+  font-family: var(--serif);
+  font-size: 15.5px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  line-height: 1.25;
+}
+
+.credit-who {
+  margin-top: 4px;
+  font-family: var(--sans);
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  color: var(--ink-3);
+}
+.credit-who a { text-decoration: underline; text-underline-offset: 2px; }
+.credit-who a:hover { color: var(--red); }
+
+@media (min-width: 640px) {
+  .credit-row { grid-template-columns: 110px 1fr; }
+  .credit-thumb { width: 110px; height: 110px; }
+  .credit-what { font-size: 17px; }
+}

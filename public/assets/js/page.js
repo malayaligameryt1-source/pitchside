@@ -1,11 +1,12 @@
 /** Everything every page does before its own work. */
 
-import { mountNav, initTheme, mountFavButtons, mountReveal, loadStatus } from './common.js';
+import { mountNav, initTheme, mountChrome, mountFavButtons, mountReveal, loadStatus } from './common.js';
 import { mountRail, mountCountdowns } from './live.js';
 
 export async function boot() {
   mountNav();
   initTheme();
+  mountChrome();
   mountFavButtons();
   mountReveal();
 

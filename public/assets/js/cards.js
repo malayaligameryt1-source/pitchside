@@ -16,6 +16,7 @@ import {
   teamUrl,
   slugify,
 } from './common.js';
+import { photoImg, photoForArticle, photoForHighlight } from './photos.js';
 
 const CATEGORY_LABELS = {
   news: 'News',
@@ -37,11 +38,12 @@ export function articleUrl(a) {
 /* stories                                                           */
 /* ---------------------------------------------------------------- */
 
-export function articleCardHtml(a, { reveal = false } = {}) {
+export function articleCardHtml(a, { reveal = false, index = 0, eager = false } = {}) {
   return `
     <a class="card${reveal ? ' reveal' : ''}" href="${articleUrl(a)}">
       <div class="card-media">
         <div class="cover ${esc(a.cover || 'cover-1')}"></div>
+        ${photoImg(photoForArticle(a, index), { eager })}
         <span class="badge badge-cat">${esc(categoryLabel(a.category))}</span>
       </div>
       <div class="card-body">
@@ -58,10 +60,13 @@ export function articleCardHtml(a, { reveal = false } = {}) {
     </a>`;
 }
 
-export function rowCardHtml(a, { reveal = false } = {}) {
+export function rowCardHtml(a, { reveal = false, index = 0 } = {}) {
   return `
     <a class="card row-card${reveal ? ' reveal' : ''}" href="${articleUrl(a)}">
-      <div class="thumb"><div class="cover ${esc(a.cover || 'cover-1')}"></div></div>
+      <div class="thumb">
+        <div class="cover ${esc(a.cover || 'cover-1')}"></div>
+        ${photoImg(photoForArticle(a, index), { square: true })}
+      </div>
       <div>
         <h3 class="card-title">${esc(a.title)}</h3>
         <div class="card-meta">
@@ -166,14 +171,14 @@ export function stripCardHtml(m) {
 /* highlights                                                        */
 /* ---------------------------------------------------------------- */
 
-export function highlightCardHtml(h, { reveal = false } = {}) {
+export function highlightCardHtml(h, { reveal = false, index = 0 } = {}) {
   const hasVideo = Boolean(h.videoId);
   const href = hasVideo
     ? `https://www.youtube.com/watch?v=${encodeURIComponent(h.videoId)}`
     : h.channelUrl;
   const thumb = hasVideo
-    ? `<img src="https://i.ytimg.com/vi/${encodeURIComponent(h.videoId)}/hqdefault.jpg" alt="" loading="lazy" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover">`
-    : `<div class="cover ${esc(h.cover || 'hl-1')}"></div>`;
+    ? `<img src="https://i.ytimg.com/vi/${encodeURIComponent(h.videoId)}/hqdefault.jpg" alt="" loading="lazy" class="photo" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover">`
+    : `<div class="cover ${esc(h.cover || 'hl-1')}"></div>${photoImg(photoForHighlight(h, index), { sizes: '(min-width: 1000px) 360px, (min-width: 640px) 46vw, 92vw' })}`;
 
   return `
     <a class="card hl-card${reveal ? ' reveal' : ''}" href="${esc(href)}" target="_blank" rel="noopener noreferrer">

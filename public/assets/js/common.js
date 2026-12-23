@@ -325,29 +325,117 @@ export function mountNav() {
   }
 }
 
-/** Theme: paper by default, night edition if the reader asked for it. */
+const THEME_KEY = 'pitchside-theme';
+const THEME_COLOR = { paper: '#f4f0e4', night: '#0d0f0d' };
+
+/** Paper or night. The head script has already picked one before paint; this
+ *  keeps the button, the browser chrome colour and the stored choice in step,
+ *  and switches with a circle that opens out of the button itself. */
 export function initTheme() {
-  const saved = localStorage.getItem('pitchside-theme');
-  if (saved === 'night') document.documentElement.dataset.theme = 'night';
+  const root = document.documentElement;
+  const meta = document.querySelector('meta[name="theme-color"]');
+
+  const current = () => (root.getAttribute('data-theme') === 'night' ? 'night' : 'paper');
+
+  const paint = (theme) => {
+    root.setAttribute('data-theme', theme);
+    root.style.colorScheme = theme === 'night' ? 'dark' : 'light';
+    if (meta) meta.setAttribute('content', THEME_COLOR[theme]);
+    document.querySelectorAll('[data-theme-toggle]').forEach(sync);
+  };
+
+  const sync = (btn) => {
+    const night = current() === 'night';
+    btn.setAttribute('aria-pressed', String(night));
+    btn.title = night ? 'Switch to the paper edition' : 'Switch to the night edition';
+    const label = btn.querySelector('.label');
+    if (label) label.textContent = night ? 'Paper' : 'Night';
+    const sr = btn.querySelector('.sr-only');
+    if (sr) sr.textContent = night ? 'Switch to the paper edition' : 'Switch to the night edition';
+  };
+
+  const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   document.querySelectorAll('[data-theme-toggle]').forEach((btn) => {
-    const sync = () => {
-      const night = document.documentElement.dataset.theme === 'night';
-      btn.setAttribute('aria-pressed', String(night));
-      btn.title = night ? 'Switch to the paper edition' : 'Switch to the night edition';
-      const label = btn.querySelector('.label');
-      if (label) label.textContent = night ? 'Paper' : 'Night';
-      const sr = btn.querySelector('.sr-only');
-      if (sr) sr.textContent = night ? 'Switch to the paper edition' : 'Switch to the night edition';
-    };
-    sync();
+    sync(btn);
     btn.addEventListener('click', () => {
-      const night = document.documentElement.dataset.theme === 'night';
-      if (night) delete document.documentElement.dataset.theme;
-      else document.documentElement.dataset.theme = 'night';
-      localStorage.setItem('pitchside-theme', night ? 'paper' : 'night');
-      sync();
+      const next = current() === 'night' ? 'paper' : 'night';
+      const commit = () => {
+        paint(next);
+        try { localStorage.setItem(THEME_KEY, next); } catch (e) {}
+      };
+
+      if (!document.startViewTransition || reduce) {
+        commit();
+        return;
+      }
+
+      const box = btn.getBoundingClientRect();
+      const x = box.left + box.width / 2;
+      const y = box.top + box.height / 2;
+      const radius = Math.hypot(Math.max(x, window.innerWidth - x), Math.max(y, window.innerHeight - y));
+      root.classList.add('theme-transition');
+      const transition = document.startViewTransition(commit);
+      transition.ready.then(() => {
+        root.animate(
+          { clipPath: [`circle(0px at ${x}px ${y}px)`, `circle(${radius}px at ${x}px ${y}px)`] },
+          { duration: 520, easing: 'cubic-bezier(.2,.75,.2,1)', pseudoElement: '::view-transition-new(root)' }
+        );
+      }).catch(() => {});
+      transition.finished.finally(() => root.classList.remove('theme-transition'));
     });
+  });
+
+  paint(current());
+}
+
+/** Small bits of chrome every page shares: the masthead that tightens as you
+ *  scroll, the hairline progress bar, and the numbers that count up. */
+export function mountChrome() {
+  const header = document.querySelector('.site-header');
+  const bar = document.querySelector('[data-page-progress] i');
+  const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  let queued = false;
+  const update = () => {
+    queued = false;
+    const y = window.scrollY || document.documentElement.scrollTop;
+    if (header) document.body.classList.toggle('is-scrolled', y > 24);
+    if (bar) {
+      const max = document.documentElement.scrollHeight - window.innerHeight;
+      const p = max > 0 ? Math.min(1, Math.max(0, y / max)) : 0;
+      bar.style.transform = `scaleX(${p})`;
+    }
+  };
+  const onScroll = () => {
+    if (!queued) {
+      queued = true;
+      requestAnimationFrame(update);
+    }
+  };
+  window.addEventListener('scroll', onScroll, { passive: true });
+  window.addEventListener('resize', onScroll);
+  update();
+
+  mountCounts();
+}
+
+/** Numbers that run up to their value once. Markup: <span data-count="7">. */
+export function mountCounts(root = document) {
+  const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  root.querySelectorAll('[data-count]').forEach((el) => {
+    if (el.dataset.counted === 'yes') return;
+    el.dataset.counted = 'yes';
+    const target = Number(el.dataset.count);
+    if (!Number.isFinite(target)) return;
+    if (reduce) { el.textContent = String(target); return; }
+    const start = performance.now();
+    const step = (now) => {
+      const t = Math.min(1, (now - start) / 700);
+      el.textContent = String(Math.round(target * (1 - Math.pow(1 - t, 3))));
+      if (t < 1) requestAnimationFrame(step);
+    };
+    requestAnimationFrame(step);
   });
 }
 

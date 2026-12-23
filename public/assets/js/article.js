@@ -2,6 +2,7 @@
 
 import { content, esc, timeAgo, emptyState, mountReveal } from './common.js';
 import { articleCardHtml, categoryLabel, articleUrl } from './cards.js';
+import { PHOTOS, photoImg, photoForArticle, photoCreditHtml } from './photos.js';
 import { boot } from './page.js';
 import { mountProgress } from './live.js';
 
@@ -29,7 +30,16 @@ function render(a, all) {
       <span>${a.readMinutes || 3} min read</span>
     </div>`;
 
-  document.getElementById('article-hero').innerHTML = `<div class="cover ${esc(a.cover || 'cover-1')}"></div>`;
+  const photoKey = photoForArticle(a);
+  document.getElementById('article-hero').innerHTML = `
+    <div class="cover ${esc(a.cover || 'cover-1')}"></div>
+    ${photoImg(photoKey, { cls: 'photo', sizes: '(min-width: 900px) 760px, 96vw' })}
+    <span class="hero-credit">Picture: ${photoCreditHtml(photoKey)}</span>`;
+
+  const caption = document.getElementById('article-caption');
+  if (caption && PHOTOS[photoKey]) {
+    caption.innerHTML = `<span class="photo-cap">${esc(PHOTOS[photoKey].caption)}</span><span class="photo-credit">${photoCreditHtml(photoKey)}</span>`;
+  }
 
   const paras = a.body || [];
   const bodyHtml = paras
@@ -57,7 +67,7 @@ function render(a, all) {
       return score(y) - score(x);
     })
     .slice(0, 2);
-  document.getElementById('related').innerHTML = related.map((x) => articleCardHtml(x, { reveal: true })).join('');
+  document.getElementById('related').innerHTML = related.map((x, i) => articleCardHtml(x, { reveal: true, index: i + 2 })).join('');
   mountReveal();
   mountProgress();
 }

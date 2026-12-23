@@ -5,11 +5,24 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Match - Pitchside</title>
   <meta name="description" content="One match: the scoreboard, the competition, the venue and where both clubs sit in the table.">
+  <meta name="color-scheme" content="light dark">
   <meta name="theme-color" content="#f4f0e4">
+  <script>
+    /* Paper or night, decided before the first paint so nothing flashes. */
+    (function () {
+      try {
+        var saved = localStorage.getItem('pitchside-theme');
+        var night = saved ? saved === 'night' : window.matchMedia('(prefers-color-scheme: dark)').matches;
+        document.documentElement.setAttribute('data-theme', night ? 'night' : 'paper');
+        document.documentElement.style.colorScheme = night ? 'dark' : 'light';
+      } catch (e) {}
+    })();
+  </script>
   <link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="assets/css/style.css">
 </head>
 <body>
+  <div class="page-progress" data-page-progress aria-hidden="true"><i></i></div>
   <a class="skip-link" href="#main">Skip to content</a>
 
   <header class="site-header">
@@ -34,7 +47,7 @@
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg><span class="label">Search</span>
         </a>
         <button class="icon-btn" type="button" data-theme-toggle aria-pressed="false">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M20 14.5A8 8 0 019.5 4a7 7 0 1010.5 10.5z"/></svg><span class="label">Night</span><span class="sr-only">Switch to the night edition</span>
+          <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M20 14.5A8 8 0 019.5 4a7 7 0 1010.5 10.5z"/></svg><svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.6v2.2M12 19.2v2.2M2.6 12h2.2M19.2 12h2.2M5.4 5.4l1.6 1.6M17 17l1.6 1.6M18.6 5.4L17 7M7 17l-1.6 1.6"/></svg><span class="label">Night</span><span class="sr-only">Switch to the night edition</span>
         </button>
       </div>
     </div>
@@ -87,6 +100,7 @@
       <p>Match video is copyrighted and stays with the clubs and leagues. Every highlights card opens the official upload.</p>
       <p>Data from <a href="https://www.football-data.org" target="_blank" rel="noopener">football-data.org</a> when a key is set. football-data.org does not publish the free tier's exact delay, so the site shows the time of the last update rather than calling a delayed score live.</p>
       <p class="footer-classic">The first version of this site is still up: <a href="classic/index.html">open the original edition</a>.</p>
+      <p class="footer-credits">Pictures are file photographs, not match pictures of the teams we write about, and every one is captioned as such. Photographers and licences: <a href="credits.html">picture credits</a>.</p>
     </div>
   </footer>
 
