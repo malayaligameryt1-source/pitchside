@@ -51,6 +51,10 @@ fs.mkdirSync(DOCS, { recursive: true });
 copyDir(PUBLIC, DOCS);
 copyDir(DATA, path.join(DOCS, 'data'));
 
+// the archived first edition, served at /classic/. It keeps its own copy of
+// the demo data, so it still looks exactly as it did when it was built.
+copyDir(path.join(ROOT, 'site', 'classic'), path.join(DOCS, 'classic'));
+
 // the bundle the pages read when there is no server
 fs.writeFileSync(
   path.join(DOCS, 'assets', 'data.js'),

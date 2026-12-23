@@ -1,0 +1,65 @@
+{
+  "_comment": "HIGHLIGHTS. These cards link out to the official video on YouTube. We never host or embed the footage itself - match video is copyrighted and the rights holders publish it themselves. To make a card play a specific video, paste the id from its YouTube URL (the part after watch?v=) into videoId. Leave videoId empty and the card links to the channel instead.",
+  "highlights": [
+    {
+      "id": "h-001",
+      "title": "Every goal from matchday 18",
+      "competition": "PL",
+      "channel": "Premier League",
+      "channelUrl": "https://www.youtube.com/@premierleague",
+      "videoId": "",
+      "date": "2026-12-23",
+      "cover": "hl-1"
+    },
+    {
+      "id": "h-002",
+      "title": "Champions League: the best of the league phase so far",
+      "competition": "CL",
+      "channel": "UEFA",
+      "channelUrl": "https://www.youtube.com/@UEFA",
+      "videoId": "",
+      "date": "2026-12-22",
+      "cover": "hl-2"
+    },
+    {
+      "id": "h-003",
+      "title": "Arsenal 2-1 Liverpool: extended highlights",
+      "competition": "PL",
+      "channel": "Arsenal",
+      "channelUrl": "https://www.youtube.com/@Arsenal",
+      "videoId": "",
+      "date": "2026-12-23",
+      "cover": "hl-3"
+    },
+    {
+      "id": "h-004",
+      "title": "Aston Villa 3-1 Manchester United: the goals",
+      "competition": "PL",
+      "channel": "Aston Villa",
+      "channelUrl": "https://www.youtube.com/@avfcofficial",
+      "videoId": "",
+      "date": "2026-12-22",
+      "cover": "hl-4"
+    },
+    {
+      "id": "h-005",
+      "title": "La Liga: goals of the week",
+      "competition": "PD",
+      "channel": "LaLiga",
+      "channelUrl": "https://www.youtube.com/@LaLiga",
+      "videoId": "",
+      "date": "2026-12-21",
+      "cover": "hl-5"
+    },
+    {
+      "id": "h-006",
+      "title": "Bundesliga matchday review",
+      "competition": "BL1",
+      "channel": "Bundesliga",
+      "channelUrl": "https://www.youtube.com/@Bundesliga",
+      "videoId": "",
+      "date": "2026-12-20",
+      "cover": "hl-6"
+    }
+  ]
+}

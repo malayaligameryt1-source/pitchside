@@ -25,6 +25,17 @@ What the static build contains:
 `window.PITCHSIDE_DATA` (written by `assets/data.js`) instead. Pages never know
 the difference, and nothing in `docs/` needs a key.
 
+## The original edition (`/classic/`)
+
+The first version of the site is archived at `/classic/` and is served from
+`docs/classic/`. It is a frozen copy: its own `assets/`, its own `data/`
+including `static-api.json`, and it is not rebuilt or rewritten by
+`tools/build.js` beyond being copied from `site/classic/`.
+
+To change it, edit `site/classic/` and rebuild. A slim strip at the top of each
+classic page links back to the current site, and the footer of every current
+page links to the classic one. Nothing else in the classic files was modified.
+
 ## The live-data split
 
 | | Static copy (`docs/`) | Server (`node server.js`) |
