@@ -17,8 +17,8 @@ const BASE = 'assets/img/photo/';
 
 export const PHOTOS = {
   silhouette: {
-    alt: 'A player scores with an overhead kick on a dusty pitch at sunset',
-    caption: 'An overhead kick, dust in the air. File picture.',
+    alt: 'A player rises to meet the ball in front of goal during a match',
+    caption: 'A ball into the box, seen from behind the goal. File picture.',
     credit: 'Sebleouf, CC BY-SA 4.0',
     creditUrl: 'https://commons.wikimedia.org/w/index.php?curid=151076829',
     wide: true,

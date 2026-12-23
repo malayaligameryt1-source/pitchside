@@ -420,13 +420,13 @@ export function mountChrome() {
   mountCounts();
 }
 
-/** Numbers that run up to their value once. Markup: <span data-count="7">. */
+/** Numbers that run up to their value once. Markup: <span data-countup="7">. */
 export function mountCounts(root = document) {
   const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  root.querySelectorAll('[data-count]').forEach((el) => {
+  root.querySelectorAll('[data-countup]').forEach((el) => {
     if (el.dataset.counted === 'yes') return;
     el.dataset.counted = 'yes';
-    const target = Number(el.dataset.count);
+    const target = Number(el.dataset.countup);
     if (!Number.isFinite(target)) return;
     if (reduce) { el.textContent = String(target); return; }
     const start = performance.now();

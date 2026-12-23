@@ -106,11 +106,11 @@ function statsBand(matches) {
     const el = document.querySelector(`[data-stat="${key}"]`);
     if (el) el.innerHTML = html;
   };
-  set('live', `<span data-count="${live.length}">${live.length}</span>${live.length ? ' <small>now</small>' : ''}`);
+  set('live', `<span data-countup="${live.length}">${live.length}</span>${live.length ? ' <small>now</small>' : ''}`);
   const liveStat = document.querySelector('[data-stat="live"]');
   if (liveStat) liveStat.closest('.stat').classList.toggle('is-live', live.length > 0);
-  set('goals', `<span data-count="${goals}">${goals}</span>`);
-  set('leagues', `<span data-count="${leagues}">${leagues}</span>`);
+  set('goals', `<span data-countup="${goals}">${goals}</span>`);
+  set('leagues', `<span data-countup="${leagues}">${leagues}</span>`);
   mountCounts();
   if (next) {
     set('next', `<span data-countdown="${esc(next.kickoff)}" style="font-size:16px"></span>`);

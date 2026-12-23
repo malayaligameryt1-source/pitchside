@@ -2779,3 +2779,9 @@ html[data-theme="night"] .credit-thumb { filter: none; }
   .credit-thumb { width: 110px; height: 110px; }
   .credit-what { font-size: 17px; }
 }
+
+/* one progress bar per page: the article page has its own reading line */
+body:has(.progress) .page-progress { display: none; }
+
+/* the article caption already carries the credit, so no second stamp */
+.article-hero .hero-credit { display: none; }
