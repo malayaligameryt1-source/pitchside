@@ -4,8 +4,11 @@ A football paper for the screen: news, live scores, league tables, transfers and
 highlights, set like a printed sports page. Plain HTML, CSS and JavaScript, plus
 a small Node server for the live data.
 
-No framework, no build tool, no webfonts, no image files. Every "photo" is a
-plate drawn in CSS.
+No framework, no build tool, no webfonts. Pictures are file photographs
+(WebP, three sizes each), printed grayscale into the newsprint on the paper
+theme and shown in colour at night. They are not match photographs of the
+teams we cover, and every one is captioned that way; photographers and
+licences are listed on `credits.html` and in `public/assets/js/photos.js`.
 
 ## The pages
 
@@ -22,8 +25,9 @@ plate drawn in CSS.
 | `search.html` | instant search across every story |
 
 Shared behaviour: a live rail under the masthead, a favourite club (star it on
-any team page, the front page then shows it), and a night edition toggle. Both
-preferences are kept in `localStorage`.
+any team page, the front page then shows it), and a night edition that covers
+every page. The theme follows the system on a first visit and is remembered
+after that; the favourite is remembered too. Both live in `localStorage`.
 
 ## Run it
 
