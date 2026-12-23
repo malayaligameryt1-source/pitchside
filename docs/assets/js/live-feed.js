@@ -408,6 +408,7 @@ function mapArticle(article, sourceLeague) {
     publishedAt: article.published || article.lastModified || new Date().toISOString(),
     readMinutes: null,
     tags: tagsFromCategories(article),
+    image: (article.images && article.images[0] && article.images[0].url) || null,
     body: [],
   };
 }

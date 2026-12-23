@@ -219,32 +219,20 @@ async function mountFavourite(matches) {
 }
 
 async function main() {
-  const { status } = await boot();
-  const [all, matchesRes, newsRes] = await Promise.all([
-    loadAll(),
-    api('/api/matches?view=today').catch(() => ({ matches: [] })),
-    Promise.resolve(null),
-  ]);
+  // The header, the rail and the scoreboard all come off the network. The
+  // stories are what a reader came for, so the lead is painted the moment they
+  // land and the scores fill in underneath a moment later.
+  const booted = boot();
+  const matchesPromise = api('/api/matches?view=today').catch(() => ({ matches: [] }));
 
-  const matches = matchesRes.matches || [];
+  const all = await loadAll();
   const { news, transfers, highlights } = all;
-
-  statsBand(matches);
 
   /* lead story + second read */
   const featured = news.find((a) => a.featured) || news[0];
   const rest = news.filter((a) => a.id !== featured.id);
   if (featured) lead.innerHTML = heroHtml(featured);
   side.innerHTML = rest.slice(0, 3).map(sideStoryHtml).join('');
-
-  /* in play */
-  const live = matches.filter(isLive);
-  const liveSection = document.getElementById('live-section');
-  const strip = document.getElementById('live-strip');
-  if (live.length && strip) {
-    liveSection.hidden = false;
-    strip.innerHTML = live.map(stripCardHtml).join('');
-  }
 
   /* latest */
   const grid = document.getElementById('latest-grid');
@@ -255,6 +243,19 @@ async function main() {
 
   /* in pictures */
   pictureStrip();
+
+  await booted;
+  const matches = (await matchesPromise).matches || [];
+  statsBand(matches);
+
+  /* in play */
+  const live = matches.filter(isLive);
+  const liveSection = document.getElementById('live-section');
+  const strip = document.getElementById('live-strip');
+  if (live.length && strip) {
+    liveSection.hidden = false;
+    strip.innerHTML = live.map(stripCardHtml).join('');
+  }
 
   /* the table, and the form guide beside it */
   try {

@@ -5,6 +5,7 @@ import { articleCardHtml, categoryLabel, articleUrl } from './cards.js';
 import { PHOTOS, photoImg, photoForArticle, photoCreditHtml } from './photos.js';
 import { boot } from './page.js';
 import { mountProgress } from './live.js';
+import { SITE, SHARE_IMAGE, setPageSeo, breadcrumbs } from './seo.js';
 
 const id = new URLSearchParams(window.location.search).get('id') || '';
 
@@ -15,6 +16,60 @@ function firstSentence(text) {
 
 function render(a, all) {
   document.title = `${a.title} - Pitchside`;
+
+  // What this page is, for a search engine and for a share card. A story from
+  // the wire is a page about someone else's report, and says so; a story
+  // written here is marked up as ours.
+  const canonical = `${SITE}/article.html?id=${encodeURIComponent(a.id)}`;
+  const shareImage = a.image || SHARE_IMAGE;
+  const ours = !a.url && Array.isArray(a.body) && a.body.length > 0;
+  setPageSeo({
+    title: `${a.title} - Pitchside`,
+    description: a.excerpt || 'Football news and analysis on Pitchside.',
+    canonical,
+    image: shareImage,
+    type: 'article',
+    jsonLd: {
+      '@context': 'https://schema.org',
+      '@graph': [
+        ours
+          ? {
+              '@type': 'NewsArticle',
+              '@id': `${canonical}#story`,
+              headline: a.title,
+              description: a.excerpt || '',
+              url: canonical,
+              mainEntityOfPage: canonical,
+              datePublished: a.publishedAt,
+              dateModified: a.publishedAt,
+              articleSection: categoryLabel(a.category),
+              inLanguage: 'en-IN',
+              image: [shareImage],
+              author: { '@type': 'Person', name: a.author || 'Pitchside' },
+              publisher: {
+                '@type': 'NewsMediaOrganization',
+                name: 'Pitchside',
+                logo: { '@type': 'ImageObject', url: `${SITE}/assets/img/favicon-512.png`, width: 512, height: 512 },
+              },
+            }
+          : {
+              '@type': 'WebPage',
+              '@id': `${canonical}#story`,
+              url: canonical,
+              name: a.title,
+              description: a.excerpt || '',
+              inLanguage: 'en-IN',
+              isBasedOn: a.url,
+              creditText: a.source || 'ESPN',
+            },
+        breadcrumbs([
+          ['Pitchside', `${SITE}/`],
+          ['Stories', `${SITE}/search.html`],
+          [a.title, canonical],
+        ]),
+      ],
+    },
+  });
 
   document.getElementById('article-header').innerHTML = `
     <div class="article-kicker">

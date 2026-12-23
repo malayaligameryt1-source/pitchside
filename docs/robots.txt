@@ -1,0 +1,5 @@
+# Pitchside
+User-agent: *
+Allow: /
+
+Sitemap: https://malayaligameryt1-source.github.io/pitchside/sitemap.xml

@@ -75,3 +75,32 @@ git add -A && git commit -m "Rebuild the site" && git push
 ```
 
 Pages republishes `docs/` about a minute after the push.
+
+## Being found (search engines, share cards)
+
+`tools/build.js` also writes `docs/sitemap.xml` and `docs/robots.txt`, and
+`tools/build-pages.js` puts the search and share tags in every page's `<head>`:
+title, description, canonical, Open Graph, Twitter card, the site's structured
+data, a preconnect to ESPN, the icons and the manifest.
+
+The site address lives in one constant in each of those two files
+(`SITE`, or the `PITCHSIDE_SITE` environment variable). Point it at a real
+domain, rebuild, and every canonical, sitemap entry and share URL follows.
+
+Story pages, club pages and match pages are filled in by the browser, so their
+title, description, canonical and structured data are set at run time in
+`assets/js/seo.js`. That is deliberate: Google renders JavaScript, and only the
+browser knows which story a URL is showing.
+
+Two rules the build enforces:
+
+- a story still carrying `"sample": true` in `data/news.json` is a demo and
+  stays out of the sitemap. Set it to `false` when you publish the piece and it
+  is listed on the next build.
+- `/classic/` is a frozen duplicate of the first edition, so its pages carry
+  `noindex` and stay out of the sitemap.
+
+Search Console: add `https://malayaligameryt1-source.github.io/pitchside/` as a
+property and verify it with the Google account that owns the site, then submit
+`sitemap.xml` there. Ownership verification has to be done by the account
+holder; nothing in this repository can do it for you.

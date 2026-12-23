@@ -19,16 +19,118 @@ const SEARCH_ICON = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" 
 const MOON_ICON = `<svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M20 14.5A8 8 0 019.5 4a7 7 0 1010.5 10.5z"/></svg>`;
 const SUN_ICON = `<svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.6v2.2M12 19.2v2.2M2.6 12h2.2M19.2 12h2.2M5.4 5.4l1.6 1.6M17 17l1.6 1.6M18.6 5.4L17 7M7 17l-1.6 1.6"/></svg>`;
 
-function shell({ title, desc, script, body, bodyClass = '' }) {
+/*
+ * Where the site actually lives. Every canonical, sitemap and share URL is
+ * built from this, so a move to a real domain is one constant and a rebuild.
+ * Override it for a preview build with PITCHSIDE_SITE=... node tools/build-pages.js
+ */
+const SITE = (process.env.PITCHSIDE_SITE || 'https://malayaligameryt1-source.github.io/pitchside').replace(/\/$/, '');
+const SITE_NAME = 'Pitchside';
+const SHARE_IMAGE = `${SITE}/assets/img/share-1200x630.png`;
+const LOGO = `${SITE}/assets/img/favicon-512.png`;
+const SHARE_ALT = 'Pitchside: a printed football paper on a screen, with live scores and league tables';
+
+/** Escape a value for use inside an HTML attribute. */
+function attr(value) {
+  return String(value == null ? '' : value)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+}
+
+function canonicalFor(page) {
+  return page === 'index.html' ? `${SITE}/` : `${SITE}/${page}`;
+}
+
+/**
+ * The site-wide graph: who publishes this, what the site is, and the page
+ * itself. Per-page types (a story, a match, a club) are added by the page's
+ * own module at run time, because only the browser knows which story it is.
+ */
+function structuredData({ page, title, desc, canonical }) {
+  const org = {
+    '@type': 'NewsMediaOrganization',
+    '@id': `${SITE}/#org`,
+    name: SITE_NAME,
+    url: `${SITE}/`,
+    description: 'A football paper for the screen: live scores, league tables, transfers and news, Kerala edition.',
+    logo: { '@type': 'ImageObject', url: LOGO, width: 512, height: 512 },
+  };
+  const site = {
+    '@type': 'WebSite',
+    '@id': `${SITE}/#website`,
+    url: `${SITE}/`,
+    name: SITE_NAME,
+    inLanguage: 'en-IN',
+    publisher: { '@id': `${SITE}/#org` },
+  };
+  // the search page reads ?q=, so the sitelinks search box is real, not decoration
+  if (page === 'index.html') {
+    site.potentialAction = {
+      '@type': 'SearchAction',
+      target: { '@type': 'EntryPoint', urlTemplate: `${SITE}/search.html?q={search_term_string}` },
+      'query-input': 'required name=search_term_string',
+    };
+  }
+  const webpage = {
+    '@type': 'WebPage',
+    '@id': `${canonical}#webpage`,
+    url: canonical,
+    name: title,
+    description: desc,
+    isPartOf: { '@id': `${SITE}/#website` },
+    inLanguage: 'en-IN',
+    primaryImageOfPage: { '@type': 'ImageObject', url: SHARE_IMAGE },
+  };
+  return { '@context': 'https://schema.org', '@graph': [org, site, webpage] };
+}
+
+function shell({ title, desc, script, body, bodyClass = '', page = 'index.html', type = 'website', robots = 'index,follow,max-image-preview:large,max-snippet:-1', preload = '' }) {
+  const canonical = canonicalFor(page);
+  const jsonLd = JSON.stringify(structuredData({ page, title, desc, canonical }));
   return `<!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>${title}</title>
-  <meta name="description" content="${desc}">
+  <title>${attr(title)}</title>
+  <meta name="description" content="${attr(desc)}">
+  <link rel="canonical" href="${attr(canonical)}">
+  <meta name="robots" content="${robots}">
   <meta name="color-scheme" content="light dark">
   <meta name="theme-color" content="#f4f0e4">
+  <meta name="apple-mobile-web-app-title" content="Pitchside">
+
+  <!-- share cards -->
+  <meta property="og:type" content="${type}">
+  <meta property="og:site_name" content="Pitchside">
+  <meta property="og:locale" content="en_IN">
+  <meta property="og:title" content="${attr(title)}">
+  <meta property="og:description" content="${attr(desc)}">
+  <meta property="og:url" content="${attr(canonical)}">
+  <meta property="og:image" content="${SHARE_IMAGE}">
+  <meta property="og:image:type" content="image/png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="${attr(SHARE_ALT)}">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="${attr(title)}">
+  <meta name="twitter:description" content="${attr(desc)}">
+  <meta name="twitter:image" content="${SHARE_IMAGE}">
+  <meta name="twitter:image:alt" content="${attr(SHARE_ALT)}">
+
+  <!-- the scores and crests come from ESPN, so start those connections early -->
+  <link rel="preconnect" href="https://site.api.espn.com">
+  <link rel="preconnect" href="https://a.espncdn.com" crossorigin>
+  <link rel="dns-prefetch" href="https://site.web.api.espn.com">
+  <link rel="dns-prefetch" href="https://i.ytimg.com">
+
+  ${
+    preload
+      ? `<link rel="preload" as="image" href="${attr(preload)}" fetchpriority="high">\n  `
+      : ''
+  }<script type="application/ld+json">${jsonLd}</script>
   <script>
     /* Paper or night, decided before the first paint so nothing flashes. */
     (function () {
@@ -41,6 +143,9 @@ function shell({ title, desc, script, body, bodyClass = '' }) {
     })();
   </script>
   <link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
+  <link rel="icon" href="assets/img/favicon-32.png" sizes="32x32" type="image/png">
+  <link rel="apple-touch-icon" href="assets/img/apple-touch-icon.png">
+  <link rel="manifest" href="manifest.webmanifest">
   <link rel="stylesheet" href="assets/css/style.css">
 </head>
 <body${bodyClass ? ` class="${bodyClass}"` : ''}>
@@ -153,6 +258,10 @@ for (const file of files) {
     script: meta.script,
     body: body.trim(),
     bodyClass: meta.bodyClass || '',
+    page: file,
+    type: meta.type || 'website',
+    robots: meta.robots || undefined,
+    preload: meta.preload || '',
   });
   fs.writeFileSync(path.join(OUT, file), html);
   count += 1;

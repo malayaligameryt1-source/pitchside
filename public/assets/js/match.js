@@ -5,6 +5,7 @@ import { standingsTableHtml } from './cards.js';
 import * as feed from './live-feed.js';
 import { boot } from './page.js';
 import { mountCountdowns } from './live.js';
+import { SITE, setPageSeo, breadcrumbs } from './seo.js';
 
 const id = new URLSearchParams(window.location.search).get('id') || '';
 const boardEl = document.getElementById('scoreboard');
@@ -26,6 +27,7 @@ function scoreboard(m) {
 
   return `
     <div class="scoreboard${live ? ' is-live' : ''}">
+      <h1 class="sb-fixture">${esc(m.home.name)} <span>v</span> ${esc(m.away.name)}</h1>
       <div class="sb-comp">${esc(competitionName(m.competition.code, m.competition.name))}${
     m.matchday ? ` &middot; matchday ${m.matchday}` : ''
   }</div>
@@ -54,7 +56,48 @@ async function render() {
     return;
   }
 
-  document.title = `${m.home.shortName || m.home.name} v ${m.away.shortName || m.away.name} - Pitchside`;
+  const home = m.home.shortName || m.home.name;
+  const away = m.away.shortName || m.away.name;
+  document.title = `${home} v ${away} - score, line-ups and table - Pitchside`;
+
+  const canonical = `${SITE}/match.html?id=${encodeURIComponent(m.id)}`;
+  const result =
+    m.status === 'FT'
+      ? `Full time: ${home} ${m.home.score ?? 0}-${m.away.score ?? 0} ${away}.`
+      : m.status === 'LIVE' || m.status === 'HT'
+      ? `In play: ${home} ${m.home.score ?? 0}-${m.away.score ?? 0} ${away}.`
+      : `Kick-off ${kickoffLong(m.kickoff)}.`;
+  setPageSeo({
+    title: `${home} v ${away} - score, line-ups and table - Pitchside`,
+    description: `${result} ${competitionName(m.competition.code, m.competition.name)}${m.venue ? ` at ${m.venue}` : ''}, with both clubs' league positions.`,
+    canonical,
+    type: 'article',
+    jsonLd: {
+      '@context': 'https://schema.org',
+      '@graph': [
+        {
+          '@type': 'SportsEvent',
+          '@id': `${canonical}#match`,
+          name: `${m.home.name} v ${m.away.name}`,
+          url: canonical,
+          startDate: m.kickoff,
+          eventStatus:
+            m.status === 'POSTPONED' ? 'https://schema.org/EventPostponed' : 'https://schema.org/EventScheduled',
+          sport: 'Soccer',
+          competitor: [
+            { '@type': 'SportsTeam', name: m.home.name },
+            { '@type': 'SportsTeam', name: m.away.name },
+          ],
+          ...(m.venue ? { location: { '@type': 'Place', name: m.venue } } : {}),
+        },
+        breadcrumbs([
+          ['Pitchside', `${SITE}/`],
+          ['Scores', `${SITE}/matches.html`],
+          [`${home} v ${away}`, canonical],
+        ]),
+      ],
+    },
+  });
   boardEl.innerHTML = scoreboard(m);
   mountCountdowns();
 

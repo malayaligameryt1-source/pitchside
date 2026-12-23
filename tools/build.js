@@ -82,6 +82,66 @@ for (const file of fs.readdirSync(DOCS)) {
 // no Jekyll, so folders beginning with an underscore are served as they are
 fs.writeFileSync(path.join(DOCS, '.nojekyll'), '');
 
+/* ------------------------------------------------------------------ */
+/* sitemap and robots: the two files a search engine asks for first     */
+/* ------------------------------------------------------------------ */
+
+const SITE = (process.env.PITCHSIDE_SITE || 'https://malayaligameryt1-source.github.io/pitchside').replace(/\/$/, '');
+
+// the pages worth indexing, with how often each one really changes.
+// search.html is a tool, not a page, and the bare article/match/team
+// templates are filled in by the browser, so none of them are listed.
+const SITEMAP_PAGES = [
+  ['', 'hourly', '1.0'],
+  ['matches.html', 'hourly', '0.9'],
+  ['tables.html', 'daily', '0.9'],
+  ['transfers.html', 'daily', '0.8'],
+  ['highlights.html', 'daily', '0.7'],
+  ['credits.html', 'yearly', '0.2'],
+];
+
+const today = new Date().toISOString().slice(0, 10);
+
+// The stories written in this repository (data/news.json) are the only pages
+// with our own words on them, so they get their own entries - but only once
+// they are published. A story still carrying "sample": true is a demo, and a
+// demo has no business in a search engine's index.
+let localStories = [];
+try {
+  const news = JSON.parse(fs.readFileSync(path.join(DATA, 'news.json'), 'utf8'));
+  localStories = (news.articles || []).filter((a) => a && a.id && a.sample !== true);
+} catch (e) {
+  localStories = [];
+}
+
+const urlEntries = [
+  ...SITEMAP_PAGES.map(
+    ([page, changefreq, priority]) =>
+      `  <url>\n    <loc>${SITE}/${page}</loc>\n    <lastmod>${today}</lastmod>\n    <changefreq>${changefreq}</changefreq>\n    <priority>${priority}</priority>\n  </url>`
+  ),
+  ...localStories.map(
+    (a) =>
+      `  <url>\n    <loc>${SITE}/article.html?id=${encodeURIComponent(a.id)}</loc>\n    <lastmod>${
+        a.publishedAt ? String(a.publishedAt).slice(0, 10) : today
+      }</lastmod>\n    <changefreq>monthly</changefreq>\n    <priority>0.6</priority>\n  </url>`
+  ),
+];
+
+fs.writeFileSync(
+  path.join(DOCS, 'sitemap.xml'),
+  `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urlEntries.join(
+    '\n'
+  )}\n</urlset>\n`
+);
+
+// Everything may be crawled. /classic/ is a frozen copy of the first edition
+// and carries its own noindex tag, which a crawler can only obey if it is
+// allowed in far enough to read it.
+fs.writeFileSync(
+  path.join(DOCS, 'robots.txt'),
+  ['# Pitchside', 'User-agent: *', 'Allow: /', '', `Sitemap: ${SITE}/sitemap.xml`, ''].join('\n')
+);
+
 const size = (dir) =>
   fs.readdirSync(dir, { withFileTypes: true }).reduce((sum, e) => {
     const p = path.join(dir, e.name);
@@ -89,5 +149,7 @@ const size = (dir) =>
   }, 0);
 
 console.log(
-  `build: docs/ ready - ${pages} pages wired to the data bundle, ${(size(DOCS) / 1024).toFixed(0)} KB total`
+  `build: docs/ ready - ${pages} pages wired to the data bundle, sitemap with ${
+    SITEMAP_PAGES.length + localStories.length
+  } urls, ${(size(DOCS) / 1024).toFixed(0)} KB total`
 );

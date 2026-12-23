@@ -16,6 +16,7 @@ import {
 import { matchRowHtml, standingsTableHtml, formPips, squadHtml } from './cards.js';
 import * as feed from './live-feed.js';
 import { boot } from './page.js';
+import { SITE, setPageSeo, breadcrumbs } from './seo.js';
 
 const params = new URLSearchParams(window.location.search);
 const slug = params.get('t') || '';
@@ -123,6 +124,34 @@ async function main() {
   }
 
   document.title = `${team.name} - Pitchside`;
+
+  // one club's page, described for a search result and a share card
+  const canonical = `${SITE}/team.html?id=${encodeURIComponent(team.slug)}`;
+  const where = team.position ? `${team.position}${ordinal(team.position)} in the table, ${team.points} points` : 'form, fixtures and squad';
+  setPageSeo({
+    title: `${team.name}: squad, form and fixtures - Pitchside`,
+    description: `${team.name} in the ${competitionName(team.league, team.leagueName)}: ${where}, the last five results, the next fixtures and the full squad.`,
+    canonical,
+    type: 'article',
+    jsonLd: {
+      '@context': 'https://schema.org',
+      '@graph': [
+        {
+          '@type': 'SportsTeam',
+          '@id': `${canonical}#club`,
+          name: team.name,
+          url: canonical,
+          sport: 'Soccer',
+          memberOf: { '@type': 'SportsOrganization', name: competitionName(team.league, team.leagueName) },
+        },
+        breadcrumbs([
+          ['Pitchside', `${SITE}/`],
+          ['League tables', `${SITE}/tables.html`],
+          [team.name, canonical],
+        ]),
+      ],
+    },
+  });
   headEl.innerHTML = headHtml(team);
   // the button is injected after boot(), so wire it now
   mountFavButtons();

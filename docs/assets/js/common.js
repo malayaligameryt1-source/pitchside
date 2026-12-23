@@ -171,12 +171,45 @@ export async function api(path) {
  * already read from /data. Null when the feed is down, so the bundled files
  * still answer.
  */
+/**
+ * The stories written in this repository (data/news.json). They are the only
+ * pages on the site with our own words, so they are never replaced by the
+ * wire: they come first, and the feed fills in around them.
+ */
+async function localStories() {
+  try {
+    const res = await fetch('data/news.json', { headers: { Accept: 'application/json' } });
+    if (!res.ok) return [];
+    const data = await res.json();
+    return (data.articles || []).map((a) => ({ ...a, source: a.source || 'Pitchside' }));
+  } catch (e) {
+    return [];
+  }
+}
+
 async function liveContent(name) {
   const news = await feed.getNews();
+  const ours = await localStories();
   if (name === 'news') {
-    return news.stories.length ? { articles: news.stories } : null;
+    const merged = [...ours, ...news.stories];
+    return merged.length ? { articles: merged } : null;
   }
   if (name === 'transfers') {
+    const oursTransfers = ours
+      .filter((a) => a.category === 'transfer')
+      .map((a) => ({
+        id: a.id,
+        title: a.title,
+        excerpt: a.excerpt,
+        category: a.category,
+        competition: a.competition,
+        source: 'Pitchside',
+        league: a.competition,
+        leagueName: competitionName(a.competition),
+        date: String(a.publishedAt).slice(0, 10),
+        publishedAt: a.publishedAt,
+        article: a.id,
+      }));
     const rows = news.stories
       .filter((a) => a.category === 'transfer')
       .map((a) => ({
@@ -193,7 +226,8 @@ async function liveContent(name) {
         url: a.url,
         article: a.id,
       }));
-    return rows.length ? { transfers: rows } : null;
+    const all = [...oursTransfers, ...rows];
+    return all.length ? { transfers: all } : null;
   }
   if (name === 'highlights') {
     return news.videos.length ? { highlights: news.videos } : null;
