@@ -199,7 +199,7 @@ function previewPage(items, published) {
     <p>Cards made from the site's own feed and stories. Nothing here is posted until publishing is switched on.</p>
   </header>
   <main>${items.map(card).join('') || '<p>No cards yet.</p>'}</main>
-  <footer>Built ${new Date().toISOString()} &middot; ${SITE_URL}</footer>
+  <footer>Built ${new Date().toISOString().slice(0, 10)} &middot; ${SITE_URL}</footer>
 </body>
 </html>`;
 }
