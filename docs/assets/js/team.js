@@ -126,7 +126,7 @@ async function main() {
   document.title = `${team.name} - Pitchside`;
 
   // one club's page, described for a search result and a share card
-  const canonical = `${SITE}/team.html?id=${encodeURIComponent(team.slug)}`;
+  const canonical = `${SITE}/team.html?t=${encodeURIComponent(team.slug)}`;
   const where = team.position ? `${team.position}${ordinal(team.position)} in the table, ${team.points} points` : 'form, fixtures and squad';
   setPageSeo({
     title: `${team.name}: squad, form and fixtures - Pitchside`,
