@@ -1,0 +1,179 @@
+{
+  "_comment": "SAMPLE DATA. Shown when there is no API key in .env. Nothing here is real. Replace it by adding a key, or edit it by hand to keep demoing offline.",
+  "defaultCompetition": "PL",
+  "matches": [
+    {
+      "id": "fd-9001",
+      "provider": "sample",
+      "competition": { "code": "PL", "name": "Premier League", "emblem": "https://crests.football-data.org/PL.png" },
+      "kickoff": "2026-12-23T17:30:00Z",
+      "status": "LIVE",
+      "minute": 67,
+      "home": { "name": "Arsenal FC", "shortName": "Arsenal", "crest": "https://crests.football-data.org/57.svg", "score": 2 },
+      "away": { "name": "Liverpool FC", "shortName": "Liverpool", "crest": "https://crests.football-data.org/64.svg", "score": 1 },
+      "venue": "Emirates Stadium",
+      "matchday": 18
+    },
+    {
+      "id": "fd-9002",
+      "provider": "sample",
+      "competition": { "code": "PL", "name": "Premier League", "emblem": "https://crests.football-data.org/PL.png" },
+      "kickoff": "2026-12-23T18:00:00Z",
+      "status": "HT",
+      "minute": 45,
+      "home": { "name": "Manchester City FC", "shortName": "Man City", "crest": "https://crests.football-data.org/65.svg", "score": 0 },
+      "away": { "name": "Chelsea FC", "shortName": "Chelsea", "crest": "https://crests.football-data.org/61.svg", "score": 0 },
+      "venue": "Etihad Stadium",
+      "matchday": 18
+    },
+    {
+      "id": "fd-9003",
+      "provider": "sample",
+      "competition": { "code": "PL", "name": "Premier League", "emblem": "https://crests.football-data.org/PL.png" },
+      "kickoff": "2026-12-23T19:00:00Z",
+      "status": "LIVE",
+      "minute": 23,
+      "home": { "name": "Newcastle United FC", "shortName": "Newcastle", "crest": "https://crests.football-data.org/67.svg", "score": 1 },
+      "away": { "name": "Tottenham Hotspur FC", "shortName": "Spurs", "crest": "https://crests.football-data.org/73.svg", "score": 0 },
+      "venue": "St James' Park",
+      "matchday": 18
+    },
+    {
+      "id": "fd-9004",
+      "provider": "sample",
+      "competition": { "code": "PL", "name": "Premier League", "emblem": "https://crests.football-data.org/PL.png" },
+      "kickoff": "2026-12-22T20:00:00Z",
+      "status": "FT",
+      "minute": null,
+      "home": { "name": "Aston Villa FC", "shortName": "Aston Villa", "crest": "https://crests.football-data.org/58.svg", "score": 3 },
+      "away": { "name": "Manchester United FC", "shortName": "Man Utd", "crest": "https://crests.football-data.org/66.svg", "score": 1 },
+      "venue": "Villa Park",
+      "matchday": 18
+    },
+    {
+      "id": "fd-9005",
+      "provider": "sample",
+      "competition": { "code": "PL", "name": "Premier League", "emblem": "https://crests.football-data.org/PL.png" },
+      "kickoff": "2026-12-22T19:45:00Z",
+      "status": "FT",
+      "minute": null,
+      "home": { "name": "Brighton & Hove Albion FC", "shortName": "Brighton", "crest": "https://crests.football-data.org/397.svg", "score": 2 },
+      "away": { "name": "West Ham United FC", "shortName": "West Ham", "crest": "https://crests.football-data.org/563.svg", "score": 2 },
+      "venue": "Amex Stadium",
+      "matchday": 18
+    },
+    {
+      "id": "fd-9006",
+      "provider": "sample",
+      "competition": { "code": "PL", "name": "Premier League", "emblem": "https://crests.football-data.org/PL.png" },
+      "kickoff": "2026-12-22T15:00:00Z",
+      "status": "FT",
+      "minute": null,
+      "home": { "name": "Everton FC", "shortName": "Everton", "crest": "https://crests.football-data.org/62.svg", "score": 1 },
+      "away": { "name": "Fulham FC", "shortName": "Fulham", "crest": "https://crests.football-data.org/63.svg", "score": 0 },
+      "venue": "Hill Dickinson Stadium",
+      "matchday": 18
+    },
+    {
+      "id": "fd-9007",
+      "provider": "sample",
+      "competition": { "code": "PL", "name": "Premier League", "emblem": "https://crests.football-data.org/PL.png" },
+      "kickoff": "2026-12-21T16:30:00Z",
+      "status": "FT",
+      "minute": null,
+      "home": { "name": "Crystal Palace FC", "shortName": "Palace", "crest": "https://crests.football-data.org/354.svg", "score": 0 },
+      "away": { "name": "Brentford FC", "shortName": "Brentford", "crest": "https://crests.football-data.org/402.svg", "score": 2 },
+      "venue": "Selhurst Park",
+      "matchday": 18
+    },
+    {
+      "id": "fd-9008",
+      "provider": "sample",
+      "competition": { "code": "PL", "name": "Premier League", "emblem": "https://crests.football-data.org/PL.png" },
+      "kickoff": "2026-12-24T15:00:00Z",
+      "status": "SCHEDULED",
+      "minute": null,
+      "home": { "name": "Wolverhampton Wanderers FC", "shortName": "Wolves", "crest": "https://crests.football-data.org/76.svg", "score": null },
+      "away": { "name": "AFC Bournemouth", "shortName": "Bournemouth", "crest": "https://crests.football-data.org/1044.svg", "score": null },
+      "venue": "Molineux",
+      "matchday": 18
+    },
+    {
+      "id": "fd-9009",
+      "provider": "sample",
+      "competition": { "code": "PL", "name": "Premier League", "emblem": "https://crests.football-data.org/PL.png" },
+      "kickoff": "2026-12-26T12:30:00Z",
+      "status": "SCHEDULED",
+      "minute": null,
+      "home": { "name": "Nottingham Forest FC", "shortName": "Forest", "crest": "https://crests.football-data.org/351.svg", "score": null },
+      "away": { "name": "Leeds United FC", "shortName": "Leeds", "crest": "https://crests.football-data.org/341.svg", "score": null },
+      "venue": "City Ground",
+      "matchday": 19
+    },
+    {
+      "id": "fd-9010",
+      "provider": "sample",
+      "competition": { "code": "PL", "name": "Premier League", "emblem": "https://crests.football-data.org/PL.png" },
+      "kickoff": "2026-12-26T15:00:00Z",
+      "status": "SCHEDULED",
+      "minute": null,
+      "home": { "name": "Sunderland AFC", "shortName": "Sunderland", "crest": "https://crests.football-data.org/71.svg", "score": null },
+      "away": { "name": "Burnley FC", "shortName": "Burnley", "crest": "https://crests.football-data.org/328.svg", "score": null },
+      "venue": "Stadium of Light",
+      "matchday": 19
+    },
+    {
+      "id": "fd-9011",
+      "provider": "sample",
+      "competition": { "code": "PL", "name": "Premier League", "emblem": "https://crests.football-data.org/PL.png" },
+      "kickoff": "2026-12-27T16:30:00Z",
+      "status": "SCHEDULED",
+      "minute": null,
+      "home": { "name": "Arsenal FC", "shortName": "Arsenal", "crest": "https://crests.football-data.org/57.svg", "score": null },
+      "away": { "name": "Newcastle United FC", "shortName": "Newcastle", "crest": "https://crests.football-data.org/67.svg", "score": null },
+      "venue": "Emirates Stadium",
+      "matchday": 19
+    },
+    {
+      "id": "fd-9012",
+      "provider": "sample",
+      "competition": { "code": "PL", "name": "Premier League", "emblem": "https://crests.football-data.org/PL.png" },
+      "kickoff": "2026-12-28T17:30:00Z",
+      "status": "SCHEDULED",
+      "minute": null,
+      "home": { "name": "Liverpool FC", "shortName": "Liverpool", "crest": "https://crests.football-data.org/64.svg", "score": null },
+      "away": { "name": "Manchester City FC", "shortName": "Man City", "crest": "https://crests.football-data.org/65.svg", "score": null },
+      "venue": "Anfield",
+      "matchday": 19
+    },
+    {
+      "id": "fd-9013",
+      "provider": "sample",
+      "competition": { "code": "CL", "name": "UEFA Champions League", "emblem": "https://crests.football-data.org/CL.png" },
+      "kickoff": "2026-12-29T19:45:00Z",
+      "status": "SCHEDULED",
+      "minute": null,
+      "home": { "name": "FC Barcelona", "shortName": "Barcelona", "crest": "https://crests.football-data.org/81.svg", "score": null },
+      "away": { "name": "FC Bayern München", "shortName": "Bayern", "crest": "https://crests.football-data.org/5.svg", "score": null },
+      "venue": "Estadi Olímpic Lluís Companys",
+      "matchday": 6
+    }
+  ],
+  "standings": {
+    "PL": {
+      "competition": { "code": "PL", "name": "Premier League", "emblem": "https://crests.football-data.org/PL.png" },
+      "rows": [
+        { "position": 1, "team": { "name": "Arsenal FC", "shortName": "Arsenal", "crest": "https://crests.football-data.org/57.svg" }, "played": 17, "won": 12, "drawn": 3, "lost": 2, "goalsFor": 34, "goalsAgainst": 14, "points": 39, "form": "W,W,D,W,W" },
+        { "position": 2, "team": { "name": "Liverpool FC", "shortName": "Liverpool", "crest": "https://crests.football-data.org/64.svg" }, "played": 17, "won": 11, "drawn": 4, "lost": 2, "goalsFor": 36, "goalsAgainst": 18, "points": 37, "form": "W,W,W,L,D" },
+        { "position": 3, "team": { "name": "Manchester City FC", "shortName": "Man City", "crest": "https://crests.football-data.org/65.svg" }, "played": 17, "won": 10, "drawn": 4, "lost": 3, "goalsFor": 33, "goalsAgainst": 19, "points": 34, "form": "D,W,W,D,W" },
+        { "position": 4, "team": { "name": "Aston Villa FC", "shortName": "Aston Villa", "crest": "https://crests.football-data.org/58.svg" }, "played": 17, "won": 9, "drawn": 5, "lost": 3, "goalsFor": 29, "goalsAgainst": 20, "points": 32, "form": "W,W,D,L,W" },
+        { "position": 5, "team": { "name": "Chelsea FC", "shortName": "Chelsea", "crest": "https://crests.football-data.org/61.svg" }, "played": 17, "won": 8, "drawn": 5, "lost": 4, "goalsFor": 28, "goalsAgainst": 21, "points": 29, "form": "D,L,W,W,D" },
+        { "position": 6, "team": { "name": "Newcastle United FC", "shortName": "Newcastle", "crest": "https://crests.football-data.org/67.svg" }, "played": 17, "won": 8, "drawn": 3, "lost": 6, "goalsFor": 27, "goalsAgainst": 23, "points": 27, "form": "W,L,W,D,W" },
+        { "position": 7, "team": { "name": "Tottenham Hotspur FC", "shortName": "Spurs", "crest": "https://crests.football-data.org/73.svg" }, "played": 17, "won": 7, "drawn": 5, "lost": 5, "goalsFor": 26, "goalsAgainst": 24, "points": 26, "form": "L,D,W,L,W" },
+        { "position": 8, "team": { "name": "Brighton & Hove Albion FC", "shortName": "Brighton", "crest": "https://crests.football-data.org/397.svg" }, "played": 17, "won": 6, "drawn": 6, "lost": 5, "goalsFor": 25, "goalsAgainst": 24, "points": 24, "form": "D,W,D,W,L" },
+        { "position": 9, "team": { "name": "Brentford FC", "shortName": "Brentford", "crest": "https://crests.football-data.org/402.svg" }, "played": 17, "won": 6, "drawn": 4, "lost": 7, "goalsFor": 23, "goalsAgainst": 26, "points": 22, "form": "W,L,L,W,D" },
+        { "position": 10, "team": { "name": "Manchester United FC", "shortName": "Man Utd", "crest": "https://crests.football-data.org/66.svg" }, "played": 17, "won": 5, "drawn": 5, "lost": 7, "goalsFor": 21, "goalsAgainst": 27, "points": 20, "form": "L,D,L,W,L" }
+      ]
+    }
+  }
+}

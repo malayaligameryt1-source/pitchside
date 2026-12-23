@@ -1,0 +1,137 @@
+{
+  "_comment": "ARTICLES. This is the file you edit by hand to publish. Copy an entry, change the fields, save, refresh the page. 'body' is a list of paragraphs - one string per paragraph. Set \"sample\": false (or delete the field) when you publish something real, and the Sample chip disappears.",
+  "articles": [
+    {
+      "id": "december-pile-up",
+      "slug": "december-pile-up-title-race",
+      "title": "December is where title races are quietly decided",
+      "excerpt": "Four league games in eleven days, a squad already carrying knocks, and a bench that has to be trusted. The Christmas run rewards depth more than brilliance.",
+      "category": "analysis",
+      "competition": "PL",
+      "author": "Sooraj",
+      "publishedAt": "2026-12-23T06:30:00Z",
+      "readMinutes": 5,
+      "featured": true,
+      "cover": "cover-1",
+      "tags": ["Title race", "Squad depth"],
+      "sample": true,
+      "body": [
+        "Every season has a stretch that decides more than it should. In England it is the fortnight around Christmas, when the fixtures arrive faster than the treatment room empties. Four games in eleven days is not a test of the best eleven. It is a test of the fifteenth and sixteenth player.",
+        "Look at what the top of the table usually does in this window. The leaders rarely win all four. They win two, draw one, and grind out the fourth with a rotated side that looks nothing like the team everyone has been praising. That is the point. The teams that survive December are the ones whose drop-off from first choice to backup is small enough that the shape does not change.",
+        "The practical consequence is that a manager has to decide, in advance, which game he is willing to risk. Pick the wrong one and you lose a winnable match to protect a harder one you then draw anyway. Most of the criticism managers get in January traces back to that single unspoken choice in December.",
+        "There is also a quieter effect on the table itself. Because everyone plays so often, a gap that looks comfortable on the 20th can be gone by the 2nd. The table lies in December more than any other month, which is why reading it as a statement of quality is a mistake.",
+        "So when you watch the next two weeks, watch the substitutions more than the goals. Who comes on at 60 minutes, and does the team's shape hold? That tells you far more about who wins in May than any single result does."
+      ]
+    },
+    {
+      "id": "january-window-needs",
+      "slug": "january-window-five-positions",
+      "title": "January window: the positions every contender still needs",
+      "excerpt": "Midfield legs, a left-back who can defend one-on-one, and a striker who is happy to be second choice. The January market is thin, so the smart business is usually unglamorous.",
+      "category": "transfer",
+      "competition": "PL",
+      "author": "Sooraj",
+      "publishedAt": "2026-12-22T14:00:00Z",
+      "readMinutes": 6,
+      "featured": false,
+      "cover": "cover-2",
+      "tags": ["Transfers", "January"],
+      "sample": true,
+      "body": [
+        "January is a bad month to buy a footballer. Selling clubs know you are desperate, the players who are available are usually available for a reason, and the ones you actually want are in the middle of a season they would rather finish. That is why the best January deals tend to be boring: a loan with an option, a squad player on a short contract, a full-back nobody has written a highlight reel for.",
+        "The pattern repeats every year. Teams that are one injury from a crisis buy cover. Teams that are two points from the top buy a difference-maker and usually overpay for it. The first group tends to be happier in May.",
+        "For a club chasing the title, the position that matters most is rarely the obvious one. Everyone can see you need a striker. What actually breaks a season is the accumulation of small absences in midfield, where the press has to keep working even when the legs are tired. A midfielder who can play two positions is worth more in January than a forward who plays one.",
+        "The second most valuable profile is a full-back who can defend without help. It frees a winger, it lets the team switch shape mid-game, and it is the cheapest way to add a genuinely different option to a squad that has become predictable.",
+        "The trap is the marquee signing. A big name arriving in January has to learn the system while the games come every three days, and the spotlight on him makes every adaptation period look like failure. Unless he is genuinely world class and available, the loan is usually the better deal.",
+        "The test for any January move is simple: does this player raise the floor of the squad, or only the ceiling of the starting eleven? Floors win leagues. Ceilings win cups."
+      ]
+    },
+    {
+      "id": "semi-automated-offside",
+      "slug": "semi-automated-offside-explained",
+      "title": "Semi-automated offside, two seasons in: faster, still argued about",
+      "excerpt": "The technology cut decision time sharply, but the arguments moved rather than disappeared. Here is what it actually measures, and where the margin of error still lives.",
+      "category": "news",
+      "competition": "PL",
+      "author": "Sooraj",
+      "publishedAt": "2026-12-21T11:00:00Z",
+      "readMinutes": 4,
+      "featured": false,
+      "cover": "cover-3",
+      "tags": ["VAR", "Technology"],
+      "sample": true,
+      "body": [
+        "The selling point was always speed. Instead of an operator drawing lines by hand, a set of cameras tracks dozens of points on each player and the ball, and the system proposes an offside decision in seconds. In practice it has done what it promised on time and less than it promised on certainty.",
+        "The reason is that the hard part was never the geometry. It was the frame. Choosing the exact moment the ball is played is a judgement, and a few hundredths of a second at the speed a forward is moving can flip a decision. The technology narrows the window. It does not close it.",
+        "The other live issue is the tolerance. A small margin is built in so that a decision is not overturned on a measurement thinner than the system's own accuracy. Fans find that arbitrary, and they are not wrong to, but the alternative is pretending to a precision the cameras do not have.",
+        "What has clearly improved is the experience inside the stadium. Fewer long stoppages, less of a sense that everyone is waiting for a drawing. The complaints have shifted from how long it takes to what counts as clear and obvious, which is a better argument to be having.",
+        "The honest summary is that offside is now decided faster and explained worse. The fix is communication, not more cameras."
+      ]
+    },
+    {
+      "id": "set-piece-weapon",
+      "slug": "set-pieces-top-four-weapon",
+      "title": "How set pieces became the cheapest route into the top four",
+      "excerpt": "A dedicated coach, a rehearsed routine for every zone, and about eight goals a season that nobody else is buying. Dead-ball work is the best value in football.",
+      "category": "analysis",
+      "competition": "PL",
+      "author": "Sooraj",
+      "publishedAt": "2026-12-20T09:15:00Z",
+      "readMinutes": 5,
+      "featured": false,
+      "cover": "cover-4",
+      "tags": ["Tactics", "Set pieces"],
+      "sample": true,
+      "body": [
+        "A set-piece goal costs a fraction of an open-play goal and counts exactly the same. That sentence explains a quiet shift in how mid-table clubs have closed the gap on richer ones. Hiring a specialist coach is cheap. Buying a forward who creates his own chances is not.",
+        "The successful routines share a trait: they are designed to produce a second ball, not a first header. Most defensive plans are built to deal with the initial delivery. Fewer are built to deal with the knock-down, which is where the actual chance usually comes from.",
+        "There is a delivery argument too. A flat, fast ball to the near post creates chaos; a floated ball to the back post creates a duel. Chaos favours the attacking team because the defending side has to react rather than execute.",
+        "The defensive side of this is where teams lose points without noticing. A side that concedes eight set-piece goals a season and scores four is giving away roughly half a point per game to a problem that is fixable in training.",
+        "For anyone building a team on a budget, this is the most repeatable edge available. It needs a coach, a whiteboard and repetition. It does not need a transfer fee."
+      ]
+    },
+    {
+      "id": "league-phase-state",
+      "slug": "champions-league-league-phase-state-of-play",
+      "title": "Champions League league phase: who is safe, who is sweating",
+      "excerpt": "With two matchdays left, the difference between automatic qualification and the play-off round is often a single goal. The table is tighter than it looks.",
+      "category": "news",
+      "competition": "CL",
+      "author": "Sooraj",
+      "publishedAt": "2026-12-19T18:00:00Z",
+      "readMinutes": 4,
+      "featured": false,
+      "cover": "cover-5",
+      "tags": ["Champions League", "Format"],
+      "sample": true,
+      "body": [
+        "The league phase was designed to make every match matter, and the effect at this stage of the competition is that goal difference has become a live tactical consideration. Teams are not only chasing wins. They are chasing the right kind of win.",
+        "That changes behaviour late in games. A side that is 1-0 up and needs a two-goal margin has a genuine reason to keep pushing in the last fifteen minutes, which is exactly the period where the old format encouraged teams to shut the game down.",
+        "The cost is at the other end. A team that is comfortably mid-table and safe can afford to lose narrowly. A team one place below the line cannot, and the gap between those two mentalities shows up in the last twenty minutes of otherwise meaningless fixtures.",
+        "The practical read for a supporter is to stop looking at points and start looking at the goal-difference column next to your club. That number is doing more work this season than it has in a decade."
+      ]
+    },
+    {
+      "id": "young-midfielders",
+      "slug": "young-midfielders-to-watch-2027",
+      "title": "Five young midfielders whose numbers suggest a step up",
+      "excerpt": "Progressive passes under pressure, not goals and assists. The midfielders worth watching are the ones who make the next pass possible.",
+      "category": "analysis",
+      "competition": "PL",
+      "author": "Sooraj",
+      "publishedAt": "2026-12-18T10:30:00Z",
+      "readMinutes": 5,
+      "featured": false,
+      "cover": "cover-6",
+      "tags": ["Scouting", "Youth"],
+      "sample": true,
+      "body": [
+        "Scouting midfielders off goals and assists is the most common mistake in armchair analysis. The players who actually change a team are the ones who receive the ball in tight spaces and still find a forward pass. That shows up in progressive passes and in pass completion under pressure, not in the highlight reel.",
+        "The second number that matters is how often a midfielder is available for the pass at all. A player who covers ground to make himself an option is doing work that never appears in a stat sheet but determines whether a team can play out from the back.",
+        "Third is defensive recovery without fouling. A young midfielder who can win the ball back cleanly is worth more than one who wins it spectacularly and picks up ten bookings a season.",
+        "The reason to look at young players through this lens is that these traits translate upward better than raw output does. A winger's goal tally in a weaker league is a poor predictor. A midfielder's ability to receive under pressure is a much better one.",
+        "So when a rumour links a 19-year-old to a bigger club, the question is not how many goals he scored. It is whether he was the player his team passed to when they were in trouble."
+      ]
+    }
+  ]
+}
