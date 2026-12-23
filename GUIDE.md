@@ -9,11 +9,13 @@ You do not need to understand the code to get the site running and publishing.
 
 ## What you have
 
-One folder called `football-site`. Inside it:
+One folder called `pitchside`. Inside it:
 
 - `public` - the pages people see
 - `data` - the articles, transfers and highlights you edit
 - `server.js` - the small program that runs the site
+- `tools` - scripts that rebuild the demo data and the published copy
+- `docs` - the copy GitHub Pages serves (already built for you)
 - `.env.example` - where your API key goes
 
 You will only ever edit files inside `data`, plus one new file called `.env`.
@@ -71,8 +73,8 @@ Open Chrome and go to:
 http://localhost:3000
 ```
 
-That is your site. Click through Home, Matches, Transfers, Highlights, and open a
-match and an article.
+That is your site. Click through Home, Matches, Tables, Transfers and
+Highlights, open a match and an article, and try a league filter.
 
 The matches you see are fake. They exist so the site works before you add a key.
 The yellow bar at the top of the page says so.
@@ -285,21 +287,16 @@ That link works on any phone, anywhere. Send it to whoever you like.
 
 ### Change the name
 
-The site is called **Pitchside**. It appears in six files:
-`index.html`, `matches.html`, `match.html`, `article.html`, `transfers.html`,
-`highlights.html`.
+The site is called **Pitchside**. The name lives in one place now:
+`tools/build-pages.js`, in the header block. Change it there, then run:
 
-In each one, find:
-
-```html
-<span class="brand-name">Pitch<span>side</span></span>
+```
+node tools/build-pages.js
+node tools/build.js
 ```
 
-Change the two words. The red square after it is drawn by the stylesheet, so
-you do not need to touch it.
-
-Also change the `<title>` tag at the top of each file - that is what shows in a
-Google result and in the browser tab.
+That rewrites all nine pages and the published copy. The red square after the
+name is drawn by the stylesheet, so you do not need to touch it.
 
 ### Change the colours
 
