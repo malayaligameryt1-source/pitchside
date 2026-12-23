@@ -158,13 +158,18 @@ function buildTable(league) {
 
   rows.forEach((r, i) => {
     r.position = i + 1;
-    // a form line that reads plausibly against the win/draw/loss record
-    const form = [];
-    for (let k = 0; k < 5; k++) {
-      const roll = rnd();
-      form.push(roll < r.won / played ? 'W' : roll < (r.won + r.drawn) / played ? 'D' : 'L');
+    // the form line is built from the club's actual record, then shuffled, so
+    // it can never contradict the W/D/L columns beside it
+    const results = [
+      ...Array(r.won).fill('W'),
+      ...Array(r.drawn).fill('D'),
+      ...Array(r.lost).fill('L'),
+    ];
+    for (let k = results.length - 1; k > 0; k--) {
+      const j = Math.floor(rnd() * (k + 1));
+      [results[k], results[j]] = [results[j], results[k]];
     }
-    r.form = form.join(',');
+    r.form = results.slice(-5).join(',');
   });
 
   return rows;
@@ -220,18 +225,18 @@ function makeMatches(league, table) {
     match('HT', 0, 13, 5, 9, 45, [int(0, 1), int(0, 1)]);
   }
 
-  // results from the last few days
-  for (let i = 0; i < 4; i++) {
-    match('FT', -(1 + i), 15 + (i % 3), i * 2 + 1, i * 2 + 6, null, [int(0, 3), int(0, 3)]);
+  // one result and one fixture for every club, so no team page is ever empty
+  const half = Math.floor(teams.length / 2);
+  for (let i = 0; i < half; i++) {
+    match('FT', -(1 + (i % 3)), 14 + (i % 4), i, i + half, null, [int(0, 3), int(0, 3)]);
   }
-
-  // the next fixtures
-  for (let i = 0; i < 4; i++) {
-    match('SCHEDULED', 1 + Math.floor(i / 2), [12, 15, 17, 20][i], i * 2, i * 2 + 5, null, null);
+  for (let i = 0; i < half; i++) {
+    match('SCHEDULED', 1 + (i % 4), [12, 15, 17, 20][i % 4], i + half, i, null, null);
   }
 
   return rows;
 }
+
 
 /* ---------------------------------------------------------------- */
 /* scorers                                                           */

@@ -176,6 +176,7 @@ async function main() {
   });
 
   const favBtn = document.querySelector('[data-fav-only]');
+  if (!getFavourite()) favBtn.hidden = true;
   favBtn.addEventListener('click', () => {
     state.favOnly = !state.favOnly;
     favBtn.setAttribute('aria-pressed', String(state.favOnly));

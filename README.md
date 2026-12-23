@@ -1,215 +1,147 @@
 # Pitchside
 
-A football news site: news, transfers, live scores, fixtures and highlights.
-Plain HTML, CSS and JavaScript, plus one small Node server. No build step, no
-framework, no `npm install`.
+A football paper for the screen: news, live scores, league tables, transfers and
+highlights, set like a printed sports page. Plain HTML, CSS and JavaScript, plus
+a small Node server for the live data.
 
-```
-football-site/
-├── server.js              the whole server: static files + 4 API routes
-├── lib/providers.js       talks to football-data.org and API-Football
-├── data/                  <- YOU EDIT THESE THREE FILES
-│   ├── news.json          articles
-│   ├── transfers.json     transfer rows
-│   ├── highlights.json    links to official YouTube videos
-│   └── sample.json        demo matches, used until you add an API key
-├── public/
-│   ├── index.html         home feed
-│   ├── matches.html       live scores, today, upcoming, results
-│   ├── match.html         one match
-│   ├── article.html       one article
-│   ├── transfers.html     transfer list
-│   ├── highlights.html    highlight cards
-│   └── assets/
-│       ├── css/style.css  all styling
-│       ├── js/common.js   shared helpers
-│       └── js/*.js        one small script per page
-├── .env.example           copy to .env and add your key
-├── README.md              this file
-└── GUIDE.md               step-by-step guide, no jargon
-```
+No framework, no build tool, no webfonts, no image files. Every "photo" is a
+plate drawn in CSS.
+
+## The pages
+
+| Page | What it does |
+| --- | --- |
+| `index.html` | front page: lead story, live rail, day in numbers, table snapshot, top scorers, transfer wire, video |
+| `matches.html` | every match, filtered by league and by state (live / today / upcoming / results) |
+| `tables.html` | six league tables with promotion and relegation banding, plus the top scorers per league |
+| `team.html?t=slug` | one club: position, form, next fixtures, results, key players |
+| `match.html?id=` | one match: scoreboard, kick-off countdown, where both clubs sit |
+| `article.html?id=` | a story, with a reading progress line and what to read next |
+| `transfers.html` | the wire, filtered by league and by how far along the deal is |
+| `highlights.html` | video cards, filtered by competition, all linking to the official upload |
+| `search.html` | instant search across every story |
+
+Shared behaviour: a live rail under the masthead, a favourite club (star it on
+any team page, the front page then shows it), and a night edition toggle. Both
+preferences are kept in `localStorage`.
 
 ## Run it
 
 ```bash
-node server.js
+node server.js        # http://localhost:3000
 ```
 
-Open http://localhost:3000
+Node 18 or newer. Nothing to install. With no key the server falls back to the
+bundled demo data, exactly like the static copy.
 
-Node 18 or newer. Nothing to install.
+To rebuild the published copy in `docs/`:
 
-## Why there is a server at all
-
-The site would work as pure static files, but two problems come with calling the
-football API straight from the browser:
-
-1. **Your API key would be public.** Anyone could open DevTools and copy it.
-2. **Free tiers are rate limited.** football-data.org allows 10 calls a minute.
-   Ten visitors would burn that instantly.
-
-`server.js` fixes both: it holds the key, and it caches each response so the
-whole site shares one upstream call.
-
-| Route | What it does | Cache |
-| --- | --- | --- |
-| `GET /api/status` | which provider is active, and whether a key is set | none |
-| `GET /api/matches?view=live\|today\|upcoming\|recent` | fixtures and scores | 45s live, 5min otherwise |
-| `GET /api/match/:id` | one match | 60s |
-| `GET /api/standings?competition=PL` | league table | 10min |
-
-There is also a local limiter in `server.js` that refuses to make more than 9
-upstream calls a minute, so the site can never get your key blocked.
-
-## Picking a provider
-
-Both are wired up. Set `PROVIDER` in `.env`.
-
-**football-data.org** (default)
-
-- Free forever, no credit card.
-- 12 competitions: Premier League, La Liga, Bundesliga, Serie A, Ligue 1,
-  Champions League, Eredivisie, Primeira Liga, Championship, Brasileirao,
-  World Cup, Euros.
-- Fixtures, results, tables. **Scores are delayed** - the pricing page lists
-  "Scores delayed" on Free and "Live scores" only from the €12/month plan.
-- 10 calls a minute.
-
-**API-Football**
-
-- Free tier has the real livescore endpoint, 100 calls a day.
-- Free plans are limited in which seasons they can read. Several independent
-  write-ups in 2026 put the free window at roughly 2022-2024, so check with your
-  own key before assuming the current season works.
-- 100 calls a day is about one call every 14 minutes, which is not enough for a
-  site that refreshes live scores. The paid plan is $19/month for 7,500.
-
-So: football-data.org for a site that mostly does news, transfers and fixtures,
-with scores that can lag. If genuinely live scores matter more than anything
-else, take API-Football's paid tier and set `PROVIDER=api-football`.
-
-The front end never knows which one is in use. Both adapters in
-`lib/providers.js` return the same shape:
-
-```js
-{
-  id: "fd-9001",
-  competition: { code: "PL", name: "Premier League", emblem: "..." },
-  kickoff: "2026-12-23T17:30:00Z",
-  status: "LIVE",              // LIVE | HT | FT | SCHEDULED | POSTPONED
-  minute: 67,
-  home: { name, shortName, crest, score },
-  away: { name, shortName, crest, score },
-  venue: "Emirates Stadium",
-  matchday: 18
-}
+```bash
+node tools/build-pages.js   # public/*.html from the fragments in site/pages
+node tools/build.js         # docs/, with assets/data.js and .nojekyll
 ```
 
-To add a third provider, copy one adapter and return that shape.
+## Demo data and real data are different things
 
-## Publishing content
+The published copy on GitHub Pages has no server, so it runs on the demo data in
+`data/sample.json`: matches, tables, scorers and the club index. The minutes in
+the rail tick locally, and the page says **Demo live** and **Simulated** so
+nobody mistakes it for a scoreboard.
 
-Everything is a JSON file in `data/`. Edit, save, refresh the page. No CMS, no
-rebuild.
+Real scores need the server version and a key in `.env`. Then the rail polls the
+feed, the header says **Live**, and the rail shows the time of the last
+successful poll rather than claiming to be instant.
 
-**Add an article** - copy an object in `data/news.json`:
-
-```json
-{
-  "id": "my-new-story",
-  "title": "Headline goes here",
-  "excerpt": "One or two sentences that appear under the headline.",
-  "category": "news",
-  "competition": "PL",
-  "author": "Sooraj",
-  "publishedAt": "2026-12-24T09:00:00Z",
-  "readMinutes": 4,
-  "featured": false,
-  "cover": "cover-3",
-  "tags": ["Transfers"],
-  "body": ["First paragraph.", "Second paragraph."]
-}
+```
+PROVIDER=football-data        # or api-football
+FOOTBALL_DATA_KEY=...
+API_FOOTBALL_KEY=...
+COMPETITIONS=PL,PD,BL1,SA,FL1,CL
+SEASON=2026
 ```
 
-`id` must be unique - it becomes the URL, `/article?id=my-new-story`.
-`category` is one of `news`, `transfer`, `analysis`, `preview`, `report`.
-`cover` is one of `cover-1` to `cover-6`. Those are CSS gradients in `style.css`,
-not image files. To use a real photo, add the file to `public/assets/img/` and
-replace the cover `div` in `common.js` with an `<img>`.
-`featured: true` puts it in the big block at the top of the home page.
-Delete `"sample": true` when you publish something real and the grey "Sample"
-tag disappears.
+A key never goes in the repo and never goes in `docs/`.
 
-**Add a transfer** - copy an object in `data/transfers.json`. `status` is `done`,
-`advanced`, `rumour` or `failed`, and it sets the badge colour.
+## What live data actually costs (checked 23 December 2026)
 
-**Add a highlight** - copy an object in `data/highlights.json`. Put the video id
-(the part after `watch?v=` in the YouTube URL) into `videoId` and the card shows
-the real thumbnail. Leave `videoId` empty and the card links to the channel.
+Prices and latency below are from each provider's own pages, read on that date.
+Prices change; check before you pay.
 
-## Copyright on highlights
+| Provider | Cheapest paid plan | What it gives | Live latency | Big five? | ISL? |
+| --- | --- | --- | --- | --- | --- |
+| football-data.org | **€12/mo** | 12 competitions, live scores, 20 calls/min | "Live scores" on paid; the free tier is delayed and the provider does not publish by how much | yes | no |
+| API-Football | **$16/mo** (Pro) | 1,250+ competitions, 7,500 calls/day | fixtures and events updated **every 15 seconds**, stated by the provider and true on the free plan too | yes | yes |
+| Sportmonks | **€29/mo** (Starter) | 5 leagues of your choice, 2,000 calls/hour | livescores endpoint with a 10-second lookback; the docs suggest polling every 5-8s | yes, but 5 leagues leaves no room for ISL | yes, if you pick it |
+| TheSportsDB | **$9/mo** | 100 calls/min, V2 API | **2-minute** livescores | yes | partial |
+| Sportradar | quote | everything | near-instant | yes | yes |
 
-The site links out. It never hosts or embeds match footage. That is deliberate:
-the footage belongs to the league and the clubs, and a card pointing at their own
-upload is both legal and better for them. Do not download highlights and reupload
-them - that is the one thing on a site like this that reliably gets channels
-struck.
+Two things that decide it:
 
-## Deploying free
+1. **Nothing free is real time.** football-data.org's free plan says only "Scores
+   delayed". Independent measurement (a public test on a Serie A matchday in May
+   2026) put goals about six minutes behind, with kick-off transitions nearly
+   immediate. Our own 45-second cache adds up to another 45 seconds on top. So
+   the free path is "delayed", not "a few minutes, guaranteed".
+2. **The cheapest genuinely near-real-time feed is API-Football at $16/month.**
+   15-second updates, 7,500 calls a day (one call every 11.5 seconds, all day),
+   and it covers the ISL, which football-data.org does not. TheSportsDB is $9 but
+   its livescores are two minutes old, which is worse than a delayed feed for a
+   scoreboard.
 
-The server needs to run somewhere, so use a host that runs Node:
+What this site does by default: **football-data.org free tier**, because it costs
+nothing and the fixture, table and result data is good. The UI never calls the
+score live; it shows the time of the last update and says the feed is delayed.
+If exact scores matter, set `PROVIDER=api-football` with a Pro key, or pay
+football-data.org €12 for its live tier.
 
-**Render** - free web service, no card. Push the folder to GitHub, then
-New > Web Service, connect the repo, Build Command `npm install`, Start Command
-`node server.js`. Add your `FOOTBALL_DATA_KEY` under Environment. Render sets
-`PORT` for you and `server.js` already reads it.
+## Editing content
 
-**Fly.io / Railway** - same idea, `node server.js` is the start command.
+Everything is a JSON file in `data/`. Edit, save, refresh.
 
-**Static-only alternative**: GitHub Pages, Netlify and Vercel will host the
-`public/` folder for free, but the `/api/*` routes will not exist there, so the
-site falls back to `data/sample.json`. Fine for a demo, not for live scores.
+- **Articles**: `data/news.json`. `id` becomes the URL, `competition` drives the
+  badge, `cover` is `cover-1`..`cover-6` (CSS plates), `body` is one string per
+  paragraph. Set `"sample": false` on real stories so the Demo tag disappears.
+- **Transfers**: `data/transfers.json`. `league` is the filter key; `status` is
+  `done`, `advanced`, `rumour` or `failed`.
+- **Highlights**: `data/highlights.json`. Put a YouTube id in `videoId` for a real
+  thumbnail, or leave it empty to link to the channel.
 
-## The design
+Demo data is generated, not typed: `node tools/seed.js` writes `data/sample.json`
+with tables whose points, goal difference and form all agree with each other, and
+dates slid to the day you build. `node tools/seed-news.js` and
+`node tools/seed-extra.js` add the demo stories, transfers and clips.
 
-The site is set like a printed football paper, not a dark app dashboard:
+## Structure
 
-- **Ground**: newsprint cream (`--paper`), ink black text, hairline rules
-  instead of cards, shadows and rounded corners.
-- **Type**: one serif for headlines, decks, numerals and article body (system
-  serif - Iowan Old Style, Palatino, Georgia - so nothing to download); one
-  uppercase sans for labels, nav, kickers and table headers; monospace for
-  minutes and column labels.
-- **One accent**: a deep red (`--red`), used only for live states, the wordmark
-  square and links on hover. Nothing else is coloured.
-- **Plates, not photos**: every cover is drawn in CSS - a flat ink block, a
-  halftone screen and a printed mark. Six variants (`cover-1`..`cover-6`), two
-  light and four dark, so a page of cards has rhythm without image files.
-- **Live reads instantly**: red spine, tinted ground, red numerals and a
-  `LIVE 67'` tab on the scoreboard.
+```
+server.js              static files + /api routes
+lib/providers.js       football-data.org and API-Football adapters, one shape
+data/                  content, and sample.json for the demo
+site/pages/            page bodies; the shell lives in tools/build-pages.js
+public/                generated pages, CSS, JS
+tools/                 seed and build scripts
+docs/                  the static build GitHub Pages serves
+```
 
-## Files that matter when you change things
+`public/assets/js/common.js` has one `api()` function. With a server it calls
+`/api/*`; in `docs/` it answers from `window.PITCHSIDE_DATA`, written by
+`assets/data.js`. Pages never know which.
 
-| Want to change | File |
-| --- | --- |
-| Colours, spacing, type | `public/assets/css/style.css` (the `:root` block at the top) |
-| Site name and logo | the `<header>` block in each `.html` file |
-| Nav items | `<nav class="top-nav">` and `<nav class="tabbar">` in each `.html` file |
-| Which competitions | `COMPETITIONS` in `.env` |
-| How often scores refresh | the `TTL` object in `server.js` |
-| Card layouts | `articleCardHtml`, `matchRowHtml`, `highlightCardHtml` in `common.js` |
+API routes: `/api/status`, `/api/matches?view=live|today|upcoming|recent`,
+`/api/match/:id`, `/api/standings?competition=PL`, `/api/scorers?competition=PL`.
+Responses are cached in memory (live 45s, standings and scorers 10 min) so one
+upstream call serves every visitor.
 
-The header and footer are copied into each HTML file rather than injected by
-JavaScript. That keeps the first paint fast and the markup readable, at the cost
-of editing six files when you rename the site. If that starts to hurt, that is
-the moment to move to a static site generator.
+## Accessibility
 
-## Known limits
+Skip link, visible focus rings, `aria-pressed` on every filter, `aria-selected`
+on the tabs, keyboard-operable throughout, and `prefers-reduced-motion` turns off
+the reveal animations, the pulsing live dot and the goal flash. Tables use real
+`<th scope>` headers.
 
-- No line-ups, goal scorers or cards: those are on football-data.org's paid tier.
-  The note on the match page says so.
-- No search, no comments, no user accounts.
-- Scores on the free tier can lag a few minutes. The matches page says this
-  rather than pretending otherwise.
-- Crest and emblem images are hotlinked from football-data.org's CDN. Fine for
-  personal projects; for a commercial site, host them yourself.
+## Publishing
+
+- **GitHub Pages**: `docs/` on `main`, relative links, no Jekyll (`.nojekyll`).
+  See `STATIC.md`.
+- **Render / Fly / Railway**: `node server.js`, with `FOOTBALL_DATA_KEY` in the
+  environment. That is the only version that can show real scores.
