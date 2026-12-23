@@ -160,7 +160,7 @@ function previewPage(items, published) {
   const done = new Set(published.map((p) => p.key));
   const card = (item) => `
     <article class="post ${done.has(item.key) ? 'done' : ''}">
-      <img src="${esc(item.image.replace(/^docs\//, ''))}" alt="${esc(item.alt)}" loading="lazy">
+      <img src="${esc(item.image.replace(/^docs\/social\//, ''))}" alt="${esc(item.alt)}" loading="lazy">
       <div class="meta">
         <span class="type">${esc(item.type)}</span>
         <span class="state">${done.has(item.key) ? 'published' : 'waiting'}</span>

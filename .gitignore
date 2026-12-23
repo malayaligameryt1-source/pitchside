@@ -8,3 +8,7 @@ npm-debug.log*
 # OS junk
 .DS_Store
 Thumbs.db
+
+# local deploy key and card scratch
+.deploykey*
+tools/instagram/.tmp/
