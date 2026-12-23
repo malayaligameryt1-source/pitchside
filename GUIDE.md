@@ -312,6 +312,28 @@ Open `public/assets/css/style.css`. The first block is a list of colours:
 is the single accent used for live states and the wordmark. Change those three
 hex codes and the whole site changes. Pick colours at https://coolors.co.
 
+### The night edition and the pictures
+
+There are two themes now, and the reader's choice is remembered. On a first
+visit the site follows whatever the phone or laptop is set to, light or dark.
+The toggle is the moon/sun button in the header.
+
+Both themes are the same list of colours. The light one is the block at the top
+of `public/assets/css/style.css`; the dark one is further down, under
+`html[data-theme="night"]`. Change a colour in both blocks and the whole site
+follows.
+
+The photographs live in `public/assets/img/photo/`, three sizes each
+(`-640.webp`, `-1200.webp`, `-sq.webp`). Which picture a story gets is decided in
+`public/assets/js/photos.js`: `BY_CATEGORY` maps a story's category to a short
+list, so an analysis piece gets an analysis-looking picture. To pin one story to
+one picture, add `"image": "street"` to that story in `data/news.json` and it
+wins.
+
+If you add a picture, add its photographer and licence to `site/pages/credits.html`
+as well. The ones in there are free to use (CC0) except two, which need the
+photographer named: keep those credits if you keep those pictures.
+
 ### Change which leagues show
 
 In `.env`, the `COMPETITIONS` line. For football-data.org the codes are:
