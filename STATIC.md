@@ -1,21 +1,52 @@
 # Static build (GitHub Pages)
 
-The live public copy of the site is served from the `docs/` folder on the
-`main` branch (Settings -> Pages -> Deploy from a branch -> `main` / `/docs`).
+The public copy of the site is served from the `docs/` folder on `main`
+(Settings -> Pages -> Deploy from a branch -> `main` / `/docs`).
 
-`docs/` is a generated, server-free copy of the site:
+`docs/` is generated. Do not edit it by hand; run:
 
-- the six pages from `public/`, with links rewritten to be relative
+```bash
+node tools/build-pages.js   # public/*.html from site/pages
+node tools/build.js         # docs/
+```
+
+What the static build contains:
+
+- the nine pages from `public/`, with relative links (so it works from a
+  subfolder like `/pitchside/`)
 - `assets/` copied as-is
-- `data/` copied as-is, plus `data/static-api.json`, which holds the answers
-  the old `/api/*` routes used to give, built from `data/sample.json`
-- `assets/js/common.js` has an `api()` shim that reads `data/static-api.json`
-  instead of calling a server
+- `assets/data.js`, the demo data bundle: matches, tables, scorers and the team
+  index, taken from `data/sample.json` at build time
+- `data/*.json` copied as-is, so the news, transfer and highlight files the
+  pages fetch are the same files the server version serves
 
-Everything at the repo root (`server.js`, `lib/`, `public/`, `data/`) is the
-original version. Run it with `node server.js` when you want real fixtures and
-a key. Nothing in `docs/` needs a key, and no key should ever be committed.
+`assets/js/common.js` has one `api()` function. On the server it calls
+`/api/*`. In the static build there is no server, so it answers from
+`window.PITCHSIDE_DATA` (written by `assets/data.js`) instead. Pages never know
+the difference, and nothing in `docs/` needs a key.
 
-To refresh `docs/` after editing the site, rebuild it the same way: copy
-`public/` into `docs/`, rewrite the absolute links, regenerate
-`data/static-api.json` from `data/sample.json`.
+## The live-data split
+
+| | Static copy (`docs/`) | Server (`node server.js`) |
+| --- | --- | --- |
+| Scores | demo data, minutes simulated in the browser | football-data.org or API-Football |
+| Refresh | every 12s, locally | every 45s (live) / 15s on the API-Football adapter |
+| Key needed | no | yes, in `.env` |
+| Says so on screen | "Demo live" and "Simulated" | "Live" and the time of the last update |
+
+The static copy cannot hold a key, and no key is ever committed. Real scores
+need the server version: `node server.js` locally, or a Node host such as
+Render with `FOOTBALL_DATA_KEY` set in its environment.
+
+## Rebuilding after an edit
+
+```bash
+node tools/seed.js          # regenerate the demo data (dates slide to today)
+node tools/seed-news.js     # add the demo stories if they are missing
+node tools/seed-extra.js    # transfers and highlights
+node tools/build-pages.js   # public/ pages
+node tools/build.js         # docs/
+git add -A && git commit -m "Rebuild the site" && git push
+```
+
+Pages republishes `docs/` about a minute after the push.

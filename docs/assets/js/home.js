@@ -1,187 +1,258 @@
+/** The front page. */
+
 import {
   api,
+  content,
   esc,
-  mountNav,
-  loadStatus,
-  articleCardHtml,
-  highlightCardHtml,
-  matchRowHtml,
-  stripCardHtml,
-  categoryLabel,
   timeAgo,
-  dayKey,
   dayLabel,
-  articleUrl,
+  kickoffTime,
   competitionName,
-  skeletonList,
+  getFavourite,
+  isLive,
+  mountReveal,
   emptyState,
+  untilParts,
 } from './common.js';
+import {
+  articleCardHtml,
+  sideStoryHtml,
+  stripCardHtml,
+  transferRowHtml,
+  highlightCardHtml,
+  standingsTableHtml,
+  bandKeyHtml,
+  scorersHtml,
+  fillBars,
+  formPips,
+  articleUrl,
+  categoryLabel,
+} from './cards.js';
+import { boot } from './page.js';
+import { mountCountdowns } from './live.js';
 
-mountNav();
-loadStatus();
+const lead = document.getElementById('lead');
+const side = document.getElementById('side');
 
-/* ------------------------------------------------------------------ */
-/* lead story                                                          */
-/* ------------------------------------------------------------------ */
+async function loadAll() {
+  const [news, transfers, highlights] = await Promise.all([
+    content('news'),
+    content('transfers'),
+    content('highlights'),
+  ]);
+  return { news: news.articles || [], transfers: transfers.transfers || [], highlights: highlights.highlights || [] };
+}
 
-function renderLead(article) {
-  const host = document.getElementById('lead');
-  if (!article) {
-    host.innerHTML = emptyState('No articles yet', 'Add one to data/news.json and refresh.');
-    return;
-  }
-  host.innerHTML = `
-    <a class="hero" href="${articleUrl(article)}">
-      <div class="hero-bg cover ${esc(article.cover || 'cover-1')}"></div>
+function heroHtml(a) {
+  return `
+    <div class="hero">
       <div class="hero-inner">
-        <div class="hero-kicker">
-          <span>${esc(categoryLabel(article.category))}</span>
-          ${article.competition ? `<span class="sep">/</span><span>${esc(competitionName(article.competition))}</span>` : ''}
-          ${article.sample ? '<span class="sep">/</span><span class="dim">Sample story</span>' : ''}
-        </div>
-        <h1>${esc(article.title)}</h1>
-        <p>${esc(article.excerpt)}</p>
+        <div class="hero-rule">${esc(categoryLabel(a.category))}${a.competition ? ` &middot; ${esc(a.competition)}` : ''}</div>
+        <h1><a href="${articleUrl(a)}">${esc(a.title)}</a></h1>
+        <p>${esc(a.excerpt)}</p>
         <div class="hero-meta">
-          <span>By ${esc(article.author || 'Pitchside')}</span>
-          <span class="sep">/</span>
-          <span>${esc(timeAgo(article.publishedAt))}</span>
-          <span class="sep">/</span>
-          <span>${article.readMinutes || 3} min read</span>
+          <span>${esc(a.author || 'Pitchside')}</span>
+          <span class="sep">&middot;</span>
+          <span>${esc(timeAgo(a.publishedAt))}</span>
+          <span class="sep">&middot;</span>
+          <span>${a.readMinutes || 3} min read</span>
+          ${a.sample ? '<span class="badge badge-grey">Demo</span>' : ''}
         </div>
       </div>
-    </a>`;
+      <div class="hero-bg"><div class="cover ${esc(a.cover || 'cover-1')}"></div></div>
+    </div>`;
 }
 
-/* ------------------------------------------------------------------ */
-/* live strip                                                          */
-/* ------------------------------------------------------------------ */
+function statsBand(matches) {
+  const live = matches.filter(isLive);
+  const todayKey = new Date().toDateString();
+  const scored = matches.filter(
+    (m) => (m.status === 'FT' || isLive(m)) && new Date(m.kickoff).toDateString() === todayKey
+  );
+  const goals = scored.reduce((sum, m) => sum + (m.home.score || 0) + (m.away.score || 0), 0);
+  const next = matches
+    .filter((m) => m.status === 'SCHEDULED' && new Date(m.kickoff) > new Date())
+    .sort((a, b) => new Date(a.kickoff) - new Date(b.kickoff))[0];
+  const leagues = new Set(matches.map((m) => m.competition.code)).size;
 
-function renderLive(matches) {
-  const section = document.getElementById('live-section');
-  const strip = document.getElementById('live-strip');
-  if (!matches || matches.length === 0) {
-    section.hidden = true;
-    return;
-  }
-  section.hidden = false;
-  strip.innerHTML = matches.map(stripCardHtml).join('');
-}
-
-/* ------------------------------------------------------------------ */
-/* today + tomorrow                                                    */
-/* ------------------------------------------------------------------ */
-
-function renderToday(matches) {
-  const host = document.getElementById('today-matches');
-  const upcoming = (matches || [])
-    .filter((m) => m.status === 'SCHEDULED' || m.status === 'LIVE' || m.status === 'HT')
-    .sort((a, b) => new Date(a.kickoff) - new Date(b.kickoff))
-    .slice(0, 8);
-
-  if (upcoming.length === 0) {
-    host.innerHTML = emptyState('No fixtures in the next week', 'Check the matches page for results.');
-    return;
-  }
-
-  // group by local calendar day
-  const groups = new Map();
-  for (const m of upcoming) {
-    const key = dayKey(m.kickoff);
-    if (!groups.has(key)) groups.set(key, []);
-    groups.get(key).push(m);
-  }
-
-  host.innerHTML = `<div class="match-list">${[...groups.entries()]
-    .map(
-      ([key, rows]) =>
-        `<div class="list-day">${esc(dayLabel(rows[0].kickoff))}</div>` +
-        rows.map(matchRowHtml).join('')
-    )
-    .join('')}</div>`;
-}
-
-/* ------------------------------------------------------------------ */
-/* transfer preview                                                    */
-/* ------------------------------------------------------------------ */
-
-function renderTransfers(transfers) {
-  const host = document.getElementById('transfer-preview');
-  const rows = (transfers || []).slice(0, 4);
-  if (rows.length === 0) {
-    host.innerHTML = emptyState('No transfers yet', 'Add rows to data/transfers.json.');
-    return;
-  }
-
-  const badgeFor = (status) => {
-    if (status === 'done') return '<span class="badge badge-green">Done</span>';
-    if (status === 'advanced') return '<span class="badge badge-amber">Advanced</span>';
-    if (status === 'failed') return '<span class="badge badge-red">Off</span>';
-    return '<span class="badge badge-grey">Rumour</span>';
+  const set = (key, html) => {
+    const el = document.querySelector(`[data-stat="${key}"]`);
+    if (el) el.innerHTML = html;
   };
-
-  host.innerHTML = rows
-    .map(
-      (t) => `
-      <div class="transfer" data-status="${esc(t.status)}">
-        <div class="transfer-player">
-          ${esc(t.player)}
-          <span class="transfer-pos">${esc(t.position || '')}</span>
-          ${badgeFor(t.status)}
-        </div>
-        <div class="transfer-fee">${esc(t.fee || '')}</div>
-        <div class="transfer-move">
-          <span>${esc(t.from)}</span>
-          <span class="arrow">&rarr;</span>
-          <span class="to">${esc(t.to)}</span>
-        </div>
-      </div>`
-    )
-    .join('');
-}
-
-/* ------------------------------------------------------------------ */
-/* highlights                                                          */
-/* ------------------------------------------------------------------ */
-
-function renderHighlights(highlights) {
-  const host = document.getElementById('highlights-grid');
-  const rows = (highlights || []).slice(0, 3);
-  if (rows.length === 0) {
-    host.innerHTML = emptyState('No highlights yet', 'Add rows to data/highlights.json.');
-    return;
+  set('live', `${live.length}${live.length ? ' <small>now</small>' : ''}`);
+  const liveStat = document.querySelector('[data-stat="live"]');
+  if (liveStat) liveStat.closest('.stat').classList.toggle('is-live', live.length > 0);
+  set('goals', String(goals));
+  set('leagues', String(leagues));
+  if (next) {
+    set('next', `<span data-countdown="${esc(next.kickoff)}" style="font-size:16px"></span>`);
+    mountCountdowns();
+  } else {
+    set('next', '<span style="font-size:16px">none soon</span>');
   }
-  host.innerHTML = rows.map(highlightCardHtml).join('');
 }
 
-/* ------------------------------------------------------------------ */
-/* boot                                                                */
-/* ------------------------------------------------------------------ */
+function favModule(team, table, matches) {
+  const row = table && table.rows.find((r) => r.position === team.position);
+  const nextMatch = matches
+    .filter(
+      (m) =>
+        m.status === 'SCHEDULED' &&
+        (m.home.name === team.name || m.away.name === team.name)
+    )
+    .sort((a, b) => new Date(a.kickoff) - new Date(b.kickoff))[0];
 
-async function boot() {
-  document.getElementById('latest-grid').innerHTML = skeletonList(2);
-  document.getElementById('today-matches').innerHTML = skeletonList(3);
+  return `
+    <div class="split">
+      <div>
+        <div class="row-between">
+          <h3 style="font-size:26px;letter-spacing:-0.02em">
+            <a href="team.html?t=${encodeURIComponent(team.slug)}">${esc(team.name)}</a>
+          </h3>
+          <span class="badge badge-soft">${esc(team.league)} &middot; ${team.position}${ordinal(team.position)}</span>
+        </div>
+        <div class="card-meta" style="margin-top:8px">
+          <span>${team.points} pts from ${team.played}</span>
+          <span class="sep">&middot;</span>
+          <span>${team.goalsFor} scored, ${team.goalsAgainst} conceded</span>
+        </div>
+        <div style="margin-top:10px">${formPips(row ? row.form : team.form)}</div>
+      </div>
+      <div class="split-side">
+        <div class="note-inline" style="margin-bottom:6px">Next fixture</div>
+        ${
+          nextMatch
+            ? `<div class="match-row" style="border-bottom:0;padding:0">
+                 <div class="match-time">${esc(dayLabel(nextMatch.kickoff))}<span class="match-comp">${esc(kickoffTime(nextMatch.kickoff))}</span></div>
+                 <div class="match-teams">
+                   <div class="match-team"><span>${esc(nextMatch.home.shortName || nextMatch.home.name)}</span></div>
+                   <div class="match-team"><span>${esc(nextMatch.away.shortName || nextMatch.away.name)}</span></div>
+                 </div>
+                 <div class="match-scores"><span class="dim">&ndash;</span><span class="dim">&ndash;</span></div>
+               </div>
+               <div style="margin-top:10px">${'<span data-countdown="' + esc(nextMatch.kickoff) + '"></span>'}</div>`
+            : '<p class="muted">No fixture in the sample window.</p>'
+        }
+      </div>
+    </div>`;
+}
 
-  const [news, live, today, transfers, highlights] = await Promise.all([
-    api('/data/news.json').catch(() => ({ articles: [] })),
-    api('/api/matches?view=live').catch(() => ({ matches: [] })),
+function ordinal(n) {
+  const s = ['th', 'st', 'nd', 'rd'];
+  const v = n % 100;
+  return s[(v - 20) % 10] || s[v] || s[0];
+}
+
+async function mountFavourite(matches) {
+  const fav = getFavourite();
+  const section = document.getElementById('fav-section');
+  if (!fav || !section) return;
+
+  let team = null;
+  if (window.PITCHSIDE_DATA && window.PITCHSIDE_DATA.teams) {
+    team = window.PITCHSIDE_DATA.teams[fav.slug] || null;
+  }
+  if (!team) {
+    // live-API mode: read the position from the league table
+    try {
+      const res = await api(`/api/standings?competition=${encodeURIComponent(fav.league || 'PL')}`);
+      const table = res.standings;
+      const row = table && table.rows.find((r) => r.team.name === fav.name);
+      if (row) {
+        team = {
+          slug: fav.slug,
+          name: fav.name,
+          league: fav.league,
+          position: row.position,
+          points: row.points,
+          played: row.played,
+          goalsFor: row.goalsFor,
+          goalsAgainst: row.goalsAgainst,
+          form: row.form,
+        };
+      }
+    } catch {
+      /* fall through to the link-only state */
+    }
+  }
+  if (!team) return;
+
+  let table = null;
+  try {
+    const res = await api(`/api/standings?competition=${encodeURIComponent(team.league || 'PL')}`);
+    table = res.standings;
+  } catch {
+    table = null;
+  }
+
+  section.hidden = false;
+  section.querySelector('#fav-module').innerHTML = favModule(team, table, matches);
+  mountCountdowns();
+}
+
+async function main() {
+  const { status } = await boot();
+  const [all, matchesRes, newsRes] = await Promise.all([
+    loadAll(),
     api('/api/matches?view=today').catch(() => ({ matches: [] })),
-    api('/data/transfers.json').catch(() => ({ transfers: [] })),
-    api('/data/highlights.json').catch(() => ({ highlights: [] })),
+    Promise.resolve(null),
   ]);
 
-  const articles = (news.articles || []).slice().sort(
-    (a, b) => new Date(b.publishedAt) - new Date(a.publishedAt)
-  );
-  const lead = articles.find((a) => a.featured) || articles[0];
-  const rest = articles.filter((a) => a !== lead).slice(0, 4);
+  const matches = matchesRes.matches || [];
+  const { news, transfers, highlights } = all;
 
-  renderLead(lead);
-  renderLive(live.matches);
-  document.getElementById('latest-grid').innerHTML = rest.map(articleCardHtml).join('')
-    || emptyState('More stories soon');
-  renderToday(today.matches);
-  renderTransfers(transfers.transfers);
-  renderHighlights(highlights.highlights);
+  statsBand(matches);
+
+  /* lead story + second read */
+  const featured = news.find((a) => a.featured) || news[0];
+  const rest = news.filter((a) => a.id !== featured.id);
+  if (featured) lead.innerHTML = heroHtml(featured);
+  side.innerHTML = rest.slice(0, 3).map(sideStoryHtml).join('');
+
+  /* in play */
+  const live = matches.filter(isLive);
+  const liveSection = document.getElementById('live-section');
+  const strip = document.getElementById('live-strip');
+  if (live.length && strip) {
+    liveSection.hidden = false;
+    strip.innerHTML = live.map(stripCardHtml).join('');
+  }
+
+  /* latest */
+  const grid = document.getElementById('latest-grid');
+  grid.innerHTML = rest.slice(3, 9).map((a) => articleCardHtml(a, { reveal: true })).join('');
+
+  /* table + scorers */
+  try {
+    const [tableRes, scorersRes] = await Promise.all([
+      api('/api/standings?competition=PL'),
+      api('/api/scorers?competition=PL'),
+    ]);
+    const table = tableRes.standings;
+    if (table) {
+      document.getElementById('table-snap').innerHTML = standingsTableHtml(table, { favourite: (getFavourite() || {}).slug || null });
+      document.getElementById('table-bands').innerHTML = bandKeyHtml(table.competition.code);
+    }
+    if (scorersRes.scorers) {
+      document.getElementById('scorers-snap').innerHTML = scorersHtml(scorersRes.scorers, { limit: 6 });
+      fillBars();
+    }
+  } catch {
+    document.getElementById('table-snap').innerHTML = emptyState('No table yet');
+  }
+
+  /* transfers */
+  document.getElementById('transfer-preview').innerHTML = transfers.slice(0, 5).map(transferRowHtml).join('');
+
+  /* highlights */
+  document.getElementById('highlights-grid').innerHTML = highlights
+    .slice(0, 3)
+    .map((h) => highlightCardHtml(h, { reveal: true }))
+    .join('');
+
+  await mountFavourite(matches);
+  mountReveal();
+  document.addEventListener('fav:change', () => window.location.reload());
 }
 
-boot();
+main();

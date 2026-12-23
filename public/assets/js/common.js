@@ -1,16 +1,18 @@
 /**
  * Shared helpers for every page.
  *
- * Plain ES modules - no framework, no build step. The browser loads this file
- * directly, which is why every page includes it with type="module".
+ * Plain ES modules. No framework, no build step. The site runs two ways:
+ *
+ *   1. node server.js        - the API routes exist, live data if a key is set
+ *   2. plain files on Pages  - no API, so assets/data.js carries the demo data
+ *
+ * api() is the single place that knows the difference, so no page has to.
  */
 
 /* ---------------------------------------------------------------- */
 /* basics                                                            */
 /* ---------------------------------------------------------------- */
 
-/** Escape text before putting it in HTML. Stops a stray < in a headline
- *  from breaking the page. */
 export function esc(value) {
   return String(value == null ? '' : value)
     .replace(/&/g, '&amp;')
@@ -20,38 +22,107 @@ export function esc(value) {
     .replace(/'/g, '&#39;');
 }
 
-/** Fetch JSON, throwing a readable error on failure. */
+/** The bundled demo data, present only on the static build. */
+const BUNDLE = typeof window !== 'undefined' ? window.PITCHSIDE_DATA || null : null;
+
+export function isStatic() {
+  return Boolean(BUNDLE);
+}
+
+/** First letters of the first two words: "Manchester City" -> "MC". */
+export function initials(name) {
+  const words = String(name || '?')
+    .replace(/\b(FC|AFC|CF|SC|AC|United|City|Club|de|the)\b/gi, '')
+    .trim()
+    .split(/\s+/)
+    .filter(Boolean);
+  if (!words.length) return '?';
+  if (words.length === 1) return words[0].slice(0, 3).toUpperCase();
+  return (words[0][0] + words[1][0]).toUpperCase();
+}
+
+/** Club mark: a printed monogram, or the crest when the live API supplies one. */
+export function crestHtml(team, extraClass = '') {
+  const name = (team && (team.shortName || team.name)) || '';
+  const cls = `crest-box ${extraClass}`.trim();
+  if (!team || !team.crest) {
+    return `<span class="crest-fallback ${extraClass}" aria-hidden="true">${esc(initials(name))}</span>`;
+  }
+  return (
+    `<span class="${cls}" data-initials="${esc(initials(name))}">` +
+    `<img src="${esc(team.crest)}" alt="" loading="lazy" onerror="this.style.visibility='hidden'">` +
+    `</span>`
+  );
+}
+
+export function slugify(value) {
+  return String(value || '')
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/(^-|-$)/g, '');
+}
+
+/* ---------------------------------------------------------------- */
+/* data access                                                       */
+/* ---------------------------------------------------------------- */
+
+function staticApi(path) {
+  const d = BUNDLE || {};
+  const [route, query] = path.split('?');
+  const params = new URLSearchParams(query || '');
+
+  if (route === '/api/status') {
+    return {
+      mode: 'sample',
+      provider: null,
+      source: 'sample',
+      hasKey: false,
+      liveIsDelayed: true,
+      message: 'Static copy: bundled demo data, no live feed.',
+      builtAt: d.builtAt || null,
+    };
+  }
+  if (route === '/api/matches') {
+    const view = params.get('view') || 'today';
+    const all = d.matches || [];
+    let rows = all;
+    if (view === 'live') rows = all.filter((m) => m.status === 'LIVE' || m.status === 'HT');
+    if (view === 'recent') rows = all.filter((m) => m.status === 'FT');
+    if (view === 'upcoming') rows = all.filter((m) => m.status === 'SCHEDULED');
+    return { matches: rows, source: 'sample', updatedAt: d.builtAt || null };
+  }
+  if (route.startsWith('/api/match/')) {
+    const id = decodeURIComponent(route.slice('/api/match/'.length));
+    return { match: (d.matches || []).find((m) => m.id === id) || null, source: 'sample' };
+  }
+  if (route === '/api/standings') {
+    const code = params.get('competition') || d.defaultCompetition || 'PL';
+    const table = (d.standings || {})[code] || null;
+    return { standings: table, competition: code, source: 'sample' };
+  }
+  if (route === '/api/scorers') {
+    const code = params.get('competition') || d.defaultCompetition || 'PL';
+    const rows = (d.scorers || {})[code] || null;
+    return { scorers: rows, competition: code, source: 'sample' };
+  }
+  throw new Error(`No static route for ${path}`);
+}
+
+/** Fetch JSON from the API, or serve the bundled copy when there is no server. */
 export async function api(path) {
+  if (BUNDLE) return staticApi(path);
   const res = await fetch(path, { headers: { Accept: 'application/json' } });
   if (!res.ok) throw new Error(`${path} failed with ${res.status}`);
   return res.json();
 }
 
-/** First letters of the first two words, e.g. "Manchester City FC" -> "MC". */
-export function initials(name) {
-  return String(name || '?')
-    .replace(/\b(FC|AFC|CF|SC|AC|United|City)\b/gi, '')
-    .trim()
-    .split(/\s+/)
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((w) => w[0])
-    .join('')
-    .toUpperCase() || '?';
-}
-
-/** Team crest with an initials badge behind it, shown if the image fails. */
-export function crestHtml(team, className = 'crest') {
-  const name = (team && (team.shortName || team.name)) || '';
-  const box = `crest-box ${className === 'crest' ? '' : className}`.trim();
-  if (!team || !team.crest) {
-    return `<span class="crest-fallback" aria-hidden="true">${esc(initials(name))}</span>`;
-  }
-  return (
-    `<span class="${box}" data-initials="${esc(initials(name))}">` +
-    `<img src="${esc(team.crest)}" alt="" loading="lazy" onerror="this.style.visibility='hidden'">` +
-    `</span>`
-  );
+/** Content files (news, transfers, highlights) live in /data and never change shape. */
+export async function content(name) {
+  const res = await fetch(`data/${name}.json`, { headers: { Accept: 'application/json' } });
+  if (!res.ok) throw new Error(`data/${name}.json failed with ${res.status}`);
+  return res.json();
 }
 
 /* ---------------------------------------------------------------- */
@@ -66,14 +137,12 @@ function startOfDay(d) {
   return c;
 }
 
-/** Local calendar day as YYYY-MM-DD, used to group fixtures. */
 export function dayKey(iso) {
   const d = new Date(iso);
   const pad = (n) => String(n).padStart(2, '0');
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 }
 
-/** "Today", "Tomorrow", "Yesterday", or "Sat 27 Dec". */
 export function dayLabel(iso) {
   const today = startOfDay(new Date());
   const target = startOfDay(iso);
@@ -81,14 +150,9 @@ export function dayLabel(iso) {
   if (diff === 0) return 'Today';
   if (diff === 1) return 'Tomorrow';
   if (diff === -1) return 'Yesterday';
-  return target.toLocaleDateString(undefined, {
-    weekday: 'short',
-    day: 'numeric',
-    month: 'short',
-  });
+  return target.toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short' });
 }
 
-/** Kick-off time in the reader's own timezone, e.g. "01:30". */
 export function kickoffTime(iso) {
   return new Date(iso).toLocaleTimeString(undefined, {
     hour: '2-digit',
@@ -97,7 +161,17 @@ export function kickoffTime(iso) {
   });
 }
 
-/** "3 hours ago" for article timestamps. */
+export function kickoffLong(iso) {
+  return new Date(iso).toLocaleString(undefined, {
+    weekday: 'short',
+    day: 'numeric',
+    month: 'short',
+    hour: '2-digit',
+    minute: '2-digit',
+    hour12: false,
+  });
+}
+
 export function timeAgo(iso) {
   const diff = Date.now() - new Date(iso).getTime();
   const mins = Math.round(diff / 60000);
@@ -108,6 +182,34 @@ export function timeAgo(iso) {
   const days = Math.round(hours / 24);
   if (days < 7) return `${days} day${days === 1 ? '' : 's'} ago`;
   return new Date(iso).toLocaleDateString(undefined, { day: 'numeric', month: 'short' });
+}
+
+export function shortDate(iso) {
+  return new Date(iso).toLocaleDateString(undefined, { day: 'numeric', month: 'short' });
+}
+
+/** "2d 04h 11m" until a kick-off, or null once it has passed. */
+export function untilParts(iso) {
+  const ms = new Date(iso).getTime() - Date.now();
+  if (!Number.isFinite(ms) || ms <= 0) return null;
+  const totalMinutes = Math.floor(ms / 60000);
+  return {
+    d: Math.floor(totalMinutes / 1440),
+    h: Math.floor((totalMinutes % 1440) / 60),
+    m: totalMinutes % 60,
+    ms,
+  };
+}
+
+export function countdownHtml(iso) {
+  const p = untilParts(iso);
+  if (!p) return '<span class="countdown is-soon">kick-off</span>';
+  const soon = p.d === 0 && p.h < 3;
+  const bits = [];
+  if (p.d) bits.push(`${p.d}<span class="unit">d</span>`);
+  bits.push(`${String(p.h).padStart(2, '0')}<span class="unit">h</span>`);
+  bits.push(`${String(p.m).padStart(2, '0')}<span class="unit">m</span>`);
+  return `<span class="countdown ${soon ? 'is-soon' : ''}">${bits.join(' ')}</span>`;
 }
 
 /* ---------------------------------------------------------------- */
@@ -126,24 +228,8 @@ export function statusWord(status) {
   return STATUS_WORDS[status] || status;
 }
 
-/** The little line on the left of a match row: 67', HT, FT or the kick-off. */
-function timeLabel(m) {
-  if (m.status === 'LIVE') return { text: m.minute ? `${m.minute}'` : 'LIVE', cls: 'is-live' };
-  if (m.status === 'HT') return { text: 'HT', cls: 'is-live' };
-  if (m.status === 'FT') return { text: 'FT', cls: 'is-ft' };
-  if (m.status === 'POSTPONED') return { text: 'PP', cls: 'is-ft' };
-  return { text: kickoffTime(m.kickoff), cls: '' };
-}
-
-function hasScore(m) {
-  return Number.isInteger(m.home.score) || Number.isInteger(m.away.score);
-}
-
-function isLoser(side, m) {
-  if (!hasScore(m) || m.status === 'SCHEDULED') return false;
-  const a = m.home.score ?? 0;
-  const b = m.away.score ?? 0;
-  return side === 'home' ? a < b : b < a;
+export function isLive(m) {
+  return m && (m.status === 'LIVE' || m.status === 'HT');
 }
 
 const COMP_NAMES = {
@@ -159,166 +245,62 @@ const COMP_NAMES = {
   CL: 'Champions League',
   WC: 'World Cup',
   EC: 'European Championship',
+  ISL: 'Indian Super League',
   '39': 'Premier League',
   '140': 'La Liga',
   '78': 'Bundesliga',
   '135': 'Serie A',
   '61': 'Ligue 1',
   '2': 'Champions League',
+  '323': 'Indian Super League',
 };
 
-/** "PL" -> "Premier League". Falls back to whatever the API called it. */
 export function competitionName(code, fallback) {
   return COMP_NAMES[code] || fallback || code || '';
 }
 
-/** One fixture row. Used on the matches page and the home page. */
-export function matchRowHtml(m, showCompetition = false) {
-  const t = timeLabel(m);
-  const showScore = hasScore(m) && m.status !== 'SCHEDULED';
-  const scoreCell = showScore
-    ? `<div class="match-scores">
-         <span class="${isLoser('home', m) ? 'is-loser' : ''}">${m.home.score ?? 0}</span>
-         <span class="${isLoser('away', m) ? 'is-loser' : ''}">${m.away.score ?? 0}</span>
-       </div>`
-    : `<div class="match-scores"><span class="dim">&ndash;</span><span class="dim">&ndash;</span></div>`;
-
-  return `
-    <a class="match-row${m.status === 'LIVE' || m.status === 'HT' ? ' is-live' : ''}" href="/match?id=${encodeURIComponent(m.id)}">
-      <div class="match-time ${t.cls}">${m.status === 'LIVE' ? '<span class="live-dot"></span>' : ''}${esc(t.text)}${
-        showCompetition ? `<span class="match-comp">${esc(m.competition.code || '')}</span>` : ''
-      }</div>
-      <div class="match-teams">
-        <div class="match-team ${isLoser('home', m) ? 'is-loser' : ''}">${crestHtml(m.home)}<span>${esc(m.home.shortName || m.home.name)}</span></div>
-        <div class="match-team ${isLoser('away', m) ? 'is-loser' : ''}">${crestHtml(m.away)}<span>${esc(m.away.shortName || m.away.name)}</span></div>
-      </div>
-      ${scoreCell}
-    </a>`;
+/** Short league label used on filters and rows. */
+export function competitionShort(code, fallback) {
+  if (code === 'ISL') return 'ISL';
+  if (code === 'CL') return 'UCL';
+  return code || fallback || '';
 }
 
-/** The compact card in the horizontal strip at the top of the home page. */
-export function stripCardHtml(m) {
-  const t = timeLabel(m);
-  const live = m.status === 'LIVE' || m.status === 'HT';
-  const showScore = hasScore(m) && m.status !== 'SCHEDULED';
-  const line = (side, team) => {
-    const loser = isLoser(side, m) ? 'is-loser' : '';
-    const score = showScore ? `<b class="${loser}">${team.score ?? 0}</b>` : '';
-    return `<div class="strip-team ${loser}">${crestHtml(team)}<span class="strip-name">${esc(team.shortName || team.name)}</span>${score}</div>`;
-  };
-  return `
-    <a class="strip-card ${live ? 'is-live' : ''}" href="/match?id=${encodeURIComponent(m.id)}">
-      <div class="strip-top">
-        <span>${esc(m.competition.name || '')}</span>
-        <span class="${live ? 'strip-live' : ''}">${esc(t.text)}</span>
-      </div>
-      ${line('home', m.home)}
-      ${line('away', m.away)}
-    </a>`;
-}
-
-/* ---------------------------------------------------------------- */
-/* content cards                                                     */
-/* ---------------------------------------------------------------- */
-
-const CATEGORY_LABELS = {
-  news: 'News',
-  transfer: 'Transfers',
-  analysis: 'Analysis',
-  preview: 'Preview',
-  report: 'Report',
-};
-
-export function categoryLabel(cat) {
-  return CATEGORY_LABELS[cat] || cat || 'News';
-}
-
-export function articleUrl(a) {
-  return `/article?id=${encodeURIComponent(a.id)}`;
-}
-
-/** Standard article card with a cover on top. */
-export function articleCardHtml(a) {
-  return `
-    <a class="card" href="${articleUrl(a)}">
-      <div class="card-media">
-        <div class="cover ${esc(a.cover || 'cover-1')}"></div>
-        <span class="badge badge-cat">${esc(categoryLabel(a.category))}</span>
-      </div>
-      <div class="card-body">
-        <h3 class="card-title">${esc(a.title)}</h3>
-        <p class="card-excerpt">${esc(a.excerpt)}</p>
-        <div class="card-meta">
-          ${a.sample ? '<span class="badge badge-grey">Sample</span><span class="sep">&middot;</span>' : ''}
-          <span>${esc(timeAgo(a.publishedAt))}</span>
-          <span class="sep">&middot;</span>
-          <span>${a.readMinutes || 3} min read</span>
-        </div>
-      </div>
-    </a>`;
-}
-
-/** Compact list row: small square cover, headline, meta. */
-export function rowCardHtml(a) {
-  return `
-    <a class="card row-card" href="${articleUrl(a)}">
-      <div class="thumb"><div class="cover ${esc(a.cover || 'cover-1')}"></div></div>
-      <div>
-        <h3 class="card-title">${esc(a.title)}</h3>
-        <div class="card-meta">
-          <span class="badge badge-soft">${esc(categoryLabel(a.category))}</span>
-          <span>${esc(timeAgo(a.publishedAt))}</span>
-        </div>
-      </div>
-    </a>`;
-}
-
-/** Highlight card. Links out to the official video, never hosts it. */
-export function highlightCardHtml(h) {
-  const hasVideo = Boolean(h.videoId);
-  const href = hasVideo
-    ? `https://www.youtube.com/watch?v=${encodeURIComponent(h.videoId)}`
-    : h.channelUrl;
-  const thumb = hasVideo
-    ? `<img src="https://i.ytimg.com/vi/${encodeURIComponent(h.videoId)}/hqdefault.jpg" alt="" loading="lazy" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover">`
-    : `<div class="cover ${esc(h.cover || 'hl-1')}"></div>`;
-
-  return `
-    <a class="card hl-card" href="${esc(href)}" target="_blank" rel="noopener noreferrer">
-      <div class="hl-media">
-        ${thumb}
-        <div class="hl-play"><span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg></span></div>
-        <div class="hl-channel">${esc(h.channel)}</div>
-      </div>
-      <div class="card-body">
-        <h3 class="card-title">${esc(h.title)}</h3>
-        <div class="card-meta">
-          <span class="badge badge-soft">${esc(h.competition || 'Highlights')}</span>
-          <span>${hasVideo ? 'Watch on YouTube' : 'Official channel'}</span>
-        </div>
-      </div>
-    </a>`;
+export function scoreText(m) {
+  if (m.home.score == null && m.away.score == null) return '';
+  return `${m.home.score ?? 0}-${m.away.score ?? 0}`;
 }
 
 /* ---------------------------------------------------------------- */
 /* page chrome                                                       */
 /* ---------------------------------------------------------------- */
 
-/** Marks the current page in the nav and tab bar. */
-export function mountNav() {
-  const here = window.location.pathname.replace(/\/$/, '') || '/index.html';
-  const aliases = {
-    '/': ['home'],
-    '/index.html': ['home'],
-    '/index': ['home'],
-    '/matches': ['matches'],
-    '/match': ['matches'],
-    '/transfers': ['transfers'],
-    '/highlights': ['highlights'],
-  };
-  const key = (aliases[here] || [here.replace(/^\//, '').replace(/\.html$/, '')])[0];
+const NAV_ALIASES = {
+  '/': 'home',
+  '/index.html': 'home',
+  '/index': 'home',
+  '/matches': 'matches',
+  '/matches.html': 'matches',
+  '/match': 'matches',
+  '/match.html': 'matches',
+  '/tables': 'tables',
+  '/tables.html': 'tables',
+  '/team': 'tables',
+  '/team.html': 'tables',
+  '/transfers': 'transfers',
+  '/transfers.html': 'transfers',
+  '/highlights': 'highlights',
+  '/highlights.html': 'highlights',
+  '/search': 'search',
+  '/search.html': 'search',
+  '/article': 'home',
+  '/article.html': 'home',
+};
 
-  // dateline: today's date, set like the top of a printed sports page
+export function mountNav() {
+  const path = window.location.pathname.replace(/\/index\.html$/, '/').replace(/\/$/, '') || '/';
+  const key = NAV_ALIASES[path] || NAV_ALIASES[`${path}.html`] || path.replace(/^\//, '');
+
   const today = document.querySelector('[data-today]');
   if (today) {
     today.textContent = new Date().toLocaleDateString(undefined, {
@@ -331,12 +313,121 @@ export function mountNav() {
   document.querySelectorAll('[data-nav]').forEach((link) => {
     if (link.dataset.nav === key) link.setAttribute('aria-current', 'page');
   });
+
+  const search = document.querySelector('[data-search-input]');
+  if (search) {
+    document.addEventListener('keydown', (e) => {
+      if (e.key === '/' && document.activeElement !== search && !/input|textarea/i.test(document.activeElement.tagName)) {
+        e.preventDefault();
+        search.focus();
+      }
+    });
+  }
 }
 
-/**
- * Asks the server what data source is in play and says so in the header,
- * plus a banner when we are on sample data.
- */
+/** Theme: paper by default, night edition if the reader asked for it. */
+export function initTheme() {
+  const saved = localStorage.getItem('pitchside-theme');
+  if (saved === 'night') document.documentElement.dataset.theme = 'night';
+
+  document.querySelectorAll('[data-theme-toggle]').forEach((btn) => {
+    const sync = () => {
+      const night = document.documentElement.dataset.theme === 'night';
+      btn.setAttribute('aria-pressed', String(night));
+      btn.title = night ? 'Switch to the paper edition' : 'Switch to the night edition';
+      const label = btn.querySelector('.label');
+      if (label) label.textContent = night ? 'Paper' : 'Night';
+      const sr = btn.querySelector('.sr-only');
+      if (sr) sr.textContent = night ? 'Switch to the paper edition' : 'Switch to the night edition';
+    };
+    sync();
+    btn.addEventListener('click', () => {
+      const night = document.documentElement.dataset.theme === 'night';
+      if (night) delete document.documentElement.dataset.theme;
+      else document.documentElement.dataset.theme = 'night';
+      localStorage.setItem('pitchside-theme', night ? 'paper' : 'night');
+      sync();
+    });
+  });
+}
+
+/* ---------------------------------------------------------------- */
+/* favourite club                                                    */
+/* ---------------------------------------------------------------- */
+
+const FAV_KEY = 'pitchside-favourite';
+
+/** The reader's club: { slug, name, league } or null. */
+export function getFavourite() {
+  try {
+    return JSON.parse(localStorage.getItem(FAV_KEY) || 'null');
+  } catch {
+    return null;
+  }
+}
+
+export function isFavourite(slug) {
+  const fav = getFavourite();
+  return Boolean(fav && fav.slug === slug);
+}
+
+/** Toggling the same club twice clears it. */
+export function setFavourite(team) {
+  const current = getFavourite();
+  if (current && current.slug === team.slug) localStorage.removeItem(FAV_KEY);
+  else localStorage.setItem(FAV_KEY, JSON.stringify(team));
+  return getFavourite();
+}
+
+export function mountFavButtons() {
+  document.querySelectorAll('[data-fav]').forEach((btn) => {
+    const slug = btn.dataset.fav;
+    const sync = () => btn.setAttribute('aria-pressed', String(isFavourite(slug)));
+    sync();
+    btn.addEventListener('click', () => {
+      setFavourite({
+        slug,
+        name: btn.dataset.favName || slug,
+        league: btn.dataset.favLeague || '',
+      });
+      document.querySelectorAll('[data-fav]').forEach((other) => {
+        other.setAttribute('aria-pressed', String(isFavourite(other.dataset.fav)));
+      });
+      document.dispatchEvent(new CustomEvent('fav:change', { detail: getFavourite() }));
+    });
+  });
+}
+
+/* ---------------------------------------------------------------- */
+/* reveal on scroll                                                  */
+/* ---------------------------------------------------------------- */
+
+export function mountReveal(root = document) {
+  const nodes = Array.from(root.querySelectorAll('.reveal:not(.is-visible)'));
+  if (!nodes.length) return;
+  const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if (reduce || !('IntersectionObserver' in window)) {
+    nodes.forEach((n) => n.classList.add('is-visible'));
+    return;
+  }
+  const io = new IntersectionObserver(
+    (entries) => {
+      entries.forEach((entry) => {
+        if (entry.isIntersecting) {
+          entry.target.classList.add('is-visible');
+          io.unobserve(entry.target);
+        }
+      });
+    },
+    { rootMargin: '0px 0px -8% 0px', threshold: 0.05 }
+  );
+  nodes.forEach((n) => io.observe(n));
+}
+
+/* ---------------------------------------------------------------- */
+/* status line                                                       */
+/* ---------------------------------------------------------------- */
+
 export async function loadStatus() {
   const pill = document.querySelector('.source-pill');
   const notice = document.querySelector('.notice');
@@ -344,34 +435,42 @@ export async function loadStatus() {
   try {
     status = await api('/api/status');
   } catch {
-    return;
+    return null;
   }
 
   if (pill) {
     pill.dataset.mode = status.mode;
     const label = pill.querySelector('[data-source-label]');
-    if (label) label.textContent = status.mode === 'api' ? status.provider : 'Sample data';
+    if (label) label.textContent = status.mode === 'api' ? status.provider : 'Demo data';
   }
 
-  if (notice && status.mode === 'sample') {
-    notice.hidden = false;
-    const msg = notice.querySelector('[data-notice-text]');
-    if (msg) {
-      msg.innerHTML =
-        '<strong>Showing sample data.</strong> These matches are made up so the site works ' +
-        'before you add a key. Open <code>.env</code>, paste a free key from ' +
-        '<code>football-data.org</code>, restart the server, and real fixtures appear.';
+  if (notice) {
+    if (status.mode === 'sample') {
+      notice.hidden = false;
+      const msg = notice.querySelector('[data-notice-text]');
+      if (msg) {
+        msg.innerHTML = isStatic()
+          ? '<strong>Demo edition.</strong> Every score, table and transfer on this page is made-up sample data. ' +
+            'Run the server version with a football-data.org key for real fixtures and scores.'
+          : '<strong>Demo data.</strong> No key in <code>.env</code>, so the site is showing its sample matches. ' +
+            'Add a free football-data.org key and restart to see real ones.';
+      }
+    } else {
+      notice.hidden = true;
     }
   }
   return status;
 }
 
-/** Simple loading placeholder for a list. */
+export function emptyState(title, detail = '') {
+  return `<div class="empty"><strong>${esc(title)}</strong>${detail ? esc(detail) : ''}</div>`;
+}
+
 export function skeletonList(count = 4) {
   return Array.from({ length: count }, () => '<div class="skeleton skeleton-row"></div>').join('');
 }
 
-/** Empty-state block. */
-export function emptyState(title, detail = '') {
-  return `<div class="empty"><strong>${esc(title)}</strong>${detail ? esc(detail) : ''}</div>`;
+/** Store a value on the element for the next page, e.g. a team slug. */
+export function teamUrl(name) {
+  return `team.html?t=${encodeURIComponent(slugify(name))}`;
 }

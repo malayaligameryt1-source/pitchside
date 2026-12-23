@@ -1,0 +1,84 @@
+<!--title: Pitchside - football news, scores, tables and transfers-->
+<!--desc: A football paper for the screen: news, scores, league tables, transfers and highlights, set like a printed sports page.-->
+<!--script: home.js-->
+    <div class="notice" hidden>
+      <span data-notice-text></span>
+    </div>
+
+    <dl class="stats-band" data-stats aria-label="Today in numbers">
+      <div class="stat"><dt>In play</dt><dd data-stat="live">&ndash;</dd></div>
+      <div class="stat"><dt>Goals tonight</dt><dd data-stat="goals">&ndash;</dd></div>
+      <div class="stat"><dt>Next kick-off</dt><dd data-stat="next">&ndash;</dd></div>
+      <div class="stat"><dt>Leagues covered</dt><dd data-stat="leagues">&ndash;</dd></div>
+    </dl>
+
+    <section class="front" aria-label="Front page">
+      <div class="front-grid">
+        <div class="front-main" id="lead"></div>
+        <aside class="front-side" aria-label="More stories">
+          <div class="section-head tight"><h2>The second read</h2></div>
+          <div id="side"></div>
+          <p style="margin-top:14px"><a class="link-more" href="search.html">Every story &rarr;</a></p>
+        </aside>
+      </div>
+    </section>
+
+    <section class="section" id="live-section" hidden>
+      <div class="section-head">
+        <h2><span class="live-dot"></span>In play</h2>
+        <a class="more" href="matches.html">All scores &rarr;</a>
+      </div>
+      <div class="strip" id="live-strip"></div>
+    </section>
+
+    <section class="section" id="fav-section" hidden>
+      <div class="section-head">
+        <h2>Your club</h2>
+        <a class="more" href="tables.html">Full table &rarr;</a>
+      </div>
+      <div id="fav-module"></div>
+    </section>
+
+    <section class="section">
+      <div class="section-head">
+        <h2>Latest</h2>
+        <a class="more" href="search.html">Search the archive &rarr;</a>
+      </div>
+      <div class="grid grid-2" id="latest-grid"></div>
+    </section>
+
+    <section class="section">
+      <div class="split">
+        <div>
+          <div class="section-head">
+            <h2>The table</h2>
+            <a class="more" href="tables.html">All leagues &rarr;</a>
+          </div>
+          <div class="table-wrap" id="table-snap"></div>
+          <div id="table-bands"></div>
+        </div>
+        <div class="split-side">
+          <div class="section-head">
+            <h2>Top scorers</h2>
+            <a class="more" href="tables.html">By league &rarr;</a>
+          </div>
+          <div id="scorers-snap"></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="section-head">
+        <h2>Transfer wire</h2>
+        <a class="more" href="transfers.html">All deals &rarr;</a>
+      </div>
+      <div class="transfer-list" id="transfer-preview"></div>
+    </section>
+
+    <section class="section">
+      <div class="section-head">
+        <h2>Watch</h2>
+        <a class="more" href="highlights.html">More video &rarr;</a>
+      </div>
+      <div class="grid grid-2 grid-3" id="highlights-grid"></div>
+    </section>

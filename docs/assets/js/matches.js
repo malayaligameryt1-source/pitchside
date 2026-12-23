@@ -1,187 +1,197 @@
+/** Matches: league filter, state tabs, and the demo clock. */
+
 import {
   api,
   esc,
-  mountNav,
-  loadStatus,
-  matchRowHtml,
-  dayKey,
   dayLabel,
+  dayKey,
   kickoffTime,
-  skeletonList,
+  competitionName,
+  competitionShort,
+  getFavourite,
+  isLive,
+  mountReveal,
   emptyState,
+  slugify,
 } from './common.js';
-
-mountNav();
-
-const output = document.getElementById('match-output');
-const tabs = [...document.querySelectorAll('.tabs [data-view]')];
-const chipsHost = document.getElementById('comp-chips');
-const updatedLine = document.getElementById('updated-line');
+import { matchRowHtml } from './cards.js';
+import { boot } from './page.js';
+import { mountCountdowns } from './live.js';
 
 const state = {
-  view: new URLSearchParams(location.search).get('view') || 'live',
-  competition: 'ALL',
   matches: [],
-  status: null,
+  league: 'all',
+  view: 'live',
+  favOnly: false,
+  mode: 'demo',
 };
 
-/* ------------------------------------------------------------------ */
-/* grouping                                                            */
-/* ------------------------------------------------------------------ */
+const listEl = document.getElementById('match-list');
+const segEl = document.querySelector('[data-league-filter]');
+const countEl = document.querySelector('[data-count]');
+const updatedEl = document.querySelector('[data-updated]');
+const nextEl = document.querySelector('[data-next-kickoff]');
 
-function groupByDay(matches) {
+function leagues() {
+  const seen = new Map();
+  for (const m of state.matches) {
+    const code = m.competition.code;
+    if (!code) continue;
+    seen.set(code, (seen.get(code) || 0) + 1);
+  }
+  return [...seen.entries()].sort((a, b) => b[1] - a[1]);
+}
+
+function buildFilter() {
+  const rows = leagues();
+  const total = state.matches.length;
+  segEl.innerHTML =
+    `<button class="seg" type="button" data-league="all" aria-pressed="${state.league === 'all'}">All<span class="count">${total}</span></button>` +
+    rows
+      .map(
+        ([code, n]) =>
+          `<button class="seg" type="button" data-league="${esc(code)}" aria-pressed="${state.league === code}">${esc(
+            competitionName(code)
+          )}<span class="count">${n}</span></button>`
+      )
+      .join('');
+}
+
+function filtered() {
+  const fav = getFavourite();
+  return state.matches.filter((m) => {
+    if (state.league !== 'all' && m.competition.code !== state.league) return false;
+    if (state.favOnly && fav) {
+      const a = slugify(m.home.name);
+      const b = slugify(m.away.name);
+      if (a !== fav.slug && b !== fav.slug) return false;
+    }
+    if (state.view === 'live') return isLive(m);
+    if (state.view === 'recent') return m.status === 'FT';
+    if (state.view === 'upcoming') return m.status === 'SCHEDULED';
+    return true; // today
+  });
+}
+
+function sortRows(rows) {
+  return rows.slice().sort((a, b) => {
+    const liveA = isLive(a) ? 0 : 1;
+    const liveB = isLive(b) ? 0 : 1;
+    if (liveA !== liveB) return liveA - liveB;
+    return new Date(a.kickoff) - new Date(b.kickoff);
+  });
+}
+
+function render() {
+  const rows = sortRows(filtered());
+  const fav = getFavourite();
+
+  if (countEl) {
+    countEl.textContent = `${rows.length} ${rows.length === 1 ? 'match' : 'matches'}`;
+  }
+
+  if (!rows.length) {
+    const msg =
+      state.view === 'live'
+        ? ['Nothing in play', state.favOnly ? 'Your club is not playing right now.' : 'Check Today or Upcoming for the next fixtures.']
+        : ['Nothing here', 'Try another league or another tab.'];
+    listEl.innerHTML = emptyState(msg[0], msg[1]);
+    return;
+  }
+
+  // live and recent read best as one flat list; today and upcoming as day groups
+  if (state.view === 'live' || state.view === 'recent') {
+    listEl.innerHTML = rows.map((m) => matchRowHtml(m, { showCompetition: true })).join('');
+    return;
+  }
+
   const groups = new Map();
-  for (const m of matches) {
+  for (const m of rows) {
     const key = dayKey(m.kickoff);
     if (!groups.has(key)) groups.set(key, []);
     groups.get(key).push(m);
   }
-  return groups;
-}
-
-function renderList(matches) {
-  if (matches.length === 0) {
-    const copy = {
-      live: ['No matches in play right now', 'Try Today or Upcoming.'],
-      today: ['Nothing on today', 'Check Upcoming for the next fixtures.'],
-      upcoming: ['No upcoming fixtures', 'The free data tier covers a limited set of competitions.'],
-      recent: ['No recent results', 'Results appear once matches finish.'],
-    }[state.view];
-    return emptyState(copy[0], copy[1]);
-  }
-
-  // Show the league code on each row only when the list mixes competitions.
-  const comps = new Set(matches.map((m) => m.competition && m.competition.code).filter(Boolean));
-  const showComp = comps.size > 1;
-
-  // Live matches are shown as one flat list - a day heading is noise when
-  // the game is happening right now.
-  if (state.view === 'live') {
-    return `<div class="match-list">${matches.map((m) => matchRowHtml(m, showComp)).join('')}</div>`;
-  }
-
-  const groups = groupByDay(matches);
-  return `<div class="match-list">${[...groups.entries()]
+  listEl.innerHTML = [...groups.entries()]
     .map(
-      ([, rows]) =>
-        `<div class="list-day">${esc(dayLabel(rows[0].kickoff))}</div>` +
-        rows.map((m) => matchRowHtml(m, showComp)).join('')
-    )
-    .join('')}</div>`;
-}
-
-/* ------------------------------------------------------------------ */
-/* competition chips                                                   */
-/* ------------------------------------------------------------------ */
-
-function renderChips(matches) {
-  const seen = new Map();
-  for (const m of matches) {
-    if (m.competition && m.competition.code && !seen.has(m.competition.code)) {
-      seen.set(m.competition.code, m.competition.name || m.competition.code);
-    }
-  }
-
-  if (seen.size < 2) {
-    chipsHost.innerHTML = '';
-    return;
-  }
-
-  const all = [['ALL', 'All competitions'], ...seen.entries()];
-  chipsHost.innerHTML = all
-    .map(
-      ([code, name]) =>
-        `<button class="chip" data-comp="${esc(code)}" aria-pressed="${state.competition === code}">${esc(name)}</button>`
+      ([key, dayRows]) =>
+        `<div class="list-day">${esc(dayLabel(dayRows[0].kickoff))} &middot; ${dayRows.length} ${
+          dayRows.length === 1 ? 'match' : 'matches'
+        }</div>` +
+        dayRows
+          .map((m) => matchRowHtml(m, { showCompetition: state.league === 'all' }))
+          .join('')
     )
     .join('');
+}
 
-  chipsHost.querySelectorAll('[data-comp]').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      state.competition = btn.dataset.comp;
-      renderChips(state.matches);
+function nextKickoff() {
+  const next = state.matches
+    .filter((m) => m.status === 'SCHEDULED' && new Date(m.kickoff) > new Date())
+    .sort((a, b) => new Date(a.kickoff) - new Date(b.kickoff))[0];
+  if (!next) {
+    if (nextEl) nextEl.textContent = '';
+    return;
+  }
+  nextEl.innerHTML = `Next: ${esc(next.home.shortName || next.home.name)} v ${esc(
+    next.away.shortName || next.away.name
+  )} &middot; ${esc(dayLabel(next.kickoff))} ${esc(kickoffTime(next.kickoff))} &middot; <span data-countdown="${esc(
+    next.kickoff
+  )}"></span>`;
+  mountCountdowns();
+}
+
+async function load() {
+  const res = await api('/api/matches?view=today').catch(() => ({ matches: [] }));
+  state.matches = res.matches || [];
+  state.mode = res.source === 'sample' ? 'demo' : 'live';
+  if (updatedEl) {
+    updatedEl.textContent =
+      state.mode === 'live'
+        ? `Feed updated ${new Date().toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' })}`
+        : 'Demo data: minutes tick locally, scores are simulated';
+  }
+  buildFilter();
+  nextKickoff();
+  render();
+}
+
+async function main() {
+  await boot();
+  await load();
+
+  segEl.addEventListener('click', (e) => {
+    const btn = e.target.closest('[data-league]');
+    if (!btn) return;
+    state.league = btn.dataset.league;
+    buildFilter();
+    render();
+  });
+
+  document.querySelectorAll('[data-view]').forEach((tab) => {
+    tab.addEventListener('click', () => {
+      state.view = tab.dataset.view;
+      document.querySelectorAll('[data-view]').forEach((t) => t.setAttribute('aria-selected', String(t === tab)));
       render();
     });
   });
+
+  const favBtn = document.querySelector('[data-fav-only]');
+  favBtn.addEventListener('click', () => {
+    state.favOnly = !state.favOnly;
+    favBtn.setAttribute('aria-pressed', String(state.favOnly));
+    render();
+  });
+
+  // the rail already owns the demo clock; reuse its ticks for the live tab
+  document.addEventListener('rail:tick', (e) => {
+    const byId = new Map((e.detail || []).map((m) => [m.id, m]));
+    state.matches = state.matches.map((m) => byId.get(m.id) || m);
+    if (state.view === 'live') render();
+  });
+
+  setInterval(() => {
+    if (state.mode === 'live') load();
+  }, 45000);
 }
 
-/* ------------------------------------------------------------------ */
-/* filtering                                                           */
-/* ------------------------------------------------------------------ */
-
-function visibleMatches() {
-  const now = new Date();
-  let rows = state.matches;
-
-  if (state.view === 'today') {
-    const today = dayKey(now);
-    rows = rows.filter((m) => dayKey(m.kickoff) === today);
-  } else if (state.view === 'upcoming') {
-    rows = rows.filter(
-      (m) => new Date(m.kickoff) >= now && (m.status === 'SCHEDULED' || m.status === 'LIVE')
-    );
-  } else if (state.view === 'recent') {
-    rows = rows.filter((m) => m.status === 'FT');
-  }
-
-  if (state.competition !== 'ALL') {
-    rows = rows.filter((m) => m.competition && m.competition.code === state.competition);
-  }
-
-  return rows.sort((a, b) => new Date(a.kickoff) - new Date(b.kickoff));
-}
-
-function render() {
-  output.innerHTML = renderList(visibleMatches());
-}
-
-/* ------------------------------------------------------------------ */
-/* loading                                                             */
-/* ------------------------------------------------------------------ */
-
-async function load() {
-  output.innerHTML = skeletonList(4);
-  // 'today' gives us a week of fixtures, which covers three of the four tabs.
-  const query = state.view === 'live' || state.view === 'recent' ? state.view : 'today';
-  const data = await api(`/api/matches?view=${query}`).catch(() => ({
-    matches: [],
-    source: 'error',
-  }));
-
-  state.matches = data.matches || [];
-  renderChips(state.matches);
-  render();
-
-  // Honest note about how fresh the scores are.
-  const parts = [];
-  if (data.updatedAt) {
-    parts.push(`Updated ${kickoffTime(data.updatedAt)}`);
-  }
-  if (state.status && state.status.liveIsDelayed && state.status.mode === 'api') {
-    parts.push('Free data tier: scores can lag a few minutes behind the live game');
-  }
-  updatedLine.textContent = parts.join(' \u00b7 ') || 'Scores, fixtures and results';
-}
-
-/* ------------------------------------------------------------------ */
-/* tabs                                                                */
-/* ------------------------------------------------------------------ */
-
-function selectView(view) {
-  state.view = view;
-  state.competition = 'ALL';
-  tabs.forEach((t) => t.setAttribute('aria-selected', String(t.dataset.view === view)));
-  const url = new URL(location.href);
-  url.searchParams.set('view', view);
-  history.replaceState({}, '', url);
-  load();
-}
-
-tabs.forEach((tab) => tab.addEventListener('click', () => selectView(tab.dataset.view)));
-
-async function boot() {
-  state.status = await loadStatus();
-  tabs.forEach((t) => t.setAttribute('aria-selected', String(t.dataset.view === state.view)));
-  await load();
-}
-
-boot();
+main();

@@ -1,115 +1,72 @@
-import {
-  api,
-  esc,
-  mountNav,
-  loadStatus,
-  articleCardHtml,
-  emptyState,
-} from './common.js';
+/** Transfers: league filter and state filter, instant. */
 
-mountNav();
-loadStatus();
+import { content, esc, competitionName, emptyState, mountReveal } from './common.js';
+import { transferRowHtml } from './cards.js';
+import { boot } from './page.js';
 
-const output = document.getElementById('transfer-output');
-const chipsHost = document.getElementById('status-chips');
-const storiesSection = document.getElementById('transfer-stories');
-const storiesGrid = document.getElementById('transfer-stories-grid');
+const state = { rows: [], league: 'all', status: 'all' };
 
-const FILTERS = [
-  ['ALL', 'All'],
-  ['done', 'Done deals'],
-  ['advanced', 'Advanced'],
-  ['rumour', 'Rumours'],
-  ['failed', 'Off'],
-];
+const listEl = document.getElementById('transfer-list');
+const segEl = document.querySelector('[data-league-filter]');
+const countEl = document.querySelector('[data-count]');
 
-let all = [];
-let active = 'ALL';
+function leagues() {
+  const seen = new Map();
+  for (const t of state.rows) {
+    if (!t.league) continue;
+    seen.set(t.league, (seen.get(t.league) || 0) + 1);
+  }
+  return [...seen.entries()].sort((a, b) => b[1] - a[1]);
+}
 
-const BADGE = {
-  done: ['badge-green', 'Done'],
-  advanced: ['badge-amber', 'Advanced'],
-  rumour: ['badge-grey', 'Rumour'],
-  failed: ['badge-red', 'Off'],
-};
+function buildFilter() {
+  segEl.innerHTML =
+    `<button class="seg" type="button" data-league="all" aria-pressed="${state.league === 'all'}">All leagues<span class="count">${state.rows.length}</span></button>` +
+    leagues()
+      .map(
+        ([code, n]) =>
+          `<button class="seg" type="button" data-league="${esc(code)}" aria-pressed="${state.league === code}">${esc(
+            competitionName(code)
+          )}<span class="count">${n}</span></button>`
+      )
+      .join('');
+}
 
-function dateLabel(iso) {
-  return new Date(`${iso}T12:00:00Z`).toLocaleDateString(undefined, {
-    day: 'numeric',
-    month: 'short',
+function render() {
+  const rows = state.rows.filter(
+    (t) =>
+      (state.league === 'all' || t.league === state.league) &&
+      (state.status === 'all' || t.status === state.status)
+  );
+  countEl.textContent = `${rows.length} ${rows.length === 1 ? 'line' : 'lines'}`;
+  listEl.innerHTML = rows.length
+    ? rows.map(transferRowHtml).join('')
+    : emptyState('Nothing matches', 'Try another league or set the state back to Everything.');
+}
+
+async function main() {
+  await boot();
+  const data = await content('transfers').catch(() => ({ transfers: [] }));
+  state.rows = (data.transfers || []).slice().sort((a, b) => (a.date < b.date ? 1 : -1));
+  buildFilter();
+  render();
+  mountReveal();
+
+  segEl.addEventListener('click', (e) => {
+    const btn = e.target.closest('[data-league]');
+    if (!btn) return;
+    state.league = btn.dataset.league;
+    buildFilter();
+    render();
   });
-}
 
-function rowHtml(t) {
-  const [cls, label] = BADGE[t.status] || BADGE.rumour;
-  return `
-    <div class="transfer" data-status="${esc(t.status)}">
-      <div class="transfer-player">
-        ${esc(t.player)}
-        ${t.position ? `<span class="transfer-pos">${esc(t.position)}</span>` : ''}
-        <span class="badge ${cls}">${label}</span>
-      </div>
-      <div class="transfer-fee">${esc(t.fee || '')}</div>
-      <div class="transfer-move">
-        <span>${esc(t.from)}</span>
-        <span class="arrow">&rarr;</span>
-        <span class="to">${esc(t.to)}</span>
-        <span class="dim">&middot; ${esc(t.type || 'permanent')}</span>
-        <span class="dim">&middot; ${esc(dateLabel(t.date))}</span>
-      </div>
-      ${t.note ? `<div class="transfer-note">${esc(t.note)}</div>` : ''}
-    </div>`;
-}
-
-function renderChips() {
-  const counts = {};
-  for (const t of all) counts[t.status] = (counts[t.status] || 0) + 1;
-
-  chipsHost.innerHTML = FILTERS.filter(
-    ([key]) => key === 'ALL' || counts[key]
-  )
-    .map(([key, label]) => {
-      const n = key === 'ALL' ? all.length : counts[key];
-      return `<button class="chip" data-status="${key}" aria-pressed="${active === key}">${label} (${n})</button>`;
-    })
-    .join('');
-
-  chipsHost.querySelectorAll('[data-status]').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      active = btn.dataset.status;
-      renderChips();
+  document.querySelectorAll('[data-status]').forEach((chip) => {
+    chip.addEventListener('click', () => {
+      state.status = chip.dataset.status;
+      document.querySelectorAll('[data-status]').forEach((c) => c.setAttribute('aria-pressed', String(c === chip)));
       render();
     });
   });
 }
 
-function render() {
-  const rows = active === 'ALL' ? all : all.filter((t) => t.status === active);
-  if (rows.length === 0) {
-    output.innerHTML = emptyState('Nothing here', 'Add rows to data/transfers.json.');
-    return;
-  }
-  output.innerHTML = `<div class="transfer-list">${rows.map(rowHtml).join('')}</div>`;
-}
-
-async function boot() {
-  const [transfers, news] = await Promise.all([
-    api('/data/transfers.json').catch(() => ({ transfers: [] })),
-    api('/data/news.json').catch(() => ({ articles: [] })),
-  ]);
-
-  all = (transfers.transfers || []).slice().sort(
-    (a, b) => new Date(b.date) - new Date(a.date)
-  );
-
-  renderChips();
-  render();
-
-  const stories = (news.articles || []).filter((a) => a.category === 'transfer').slice(0, 2);
-  if (stories.length) {
-    storiesSection.hidden = false;
-    storiesGrid.innerHTML = stories.map(articleCardHtml).join('');
-  }
-}
-
-boot();
+main();

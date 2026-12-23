@@ -4,34 +4,48 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Match - Pitchside</title>
-  <meta name="description" content="Scoreboard, kick-off time and match information.">
+  <meta name="description" content="One match: the scoreboard, the competition, the venue and where both clubs sit in the table.">
   <meta name="theme-color" content="#f4f0e4">
   <link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="assets/css/style.css">
 </head>
 <body>
+  <a class="skip-link" href="#main">Skip to content</a>
 
   <header class="site-header">
     <div class="wrap">
       <a class="brand" href="index.html">
         <span class="brand-name">Pitch<span>side</span></span>
       </a>
-
       <nav class="top-nav" aria-label="Main">
         <a href="index.html" data-nav="home">Home</a>
         <a href="matches.html" data-nav="matches">Matches</a>
+        <a href="tables.html" data-nav="tables">Tables</a>
         <a href="transfers.html" data-nav="transfers">Transfers</a>
         <a href="highlights.html" data-nav="highlights">Highlights</a>
       </nav>
-
       <div class="header-spacer"></div>
-
       <span class="source-pill" data-mode="sample">
         <span class="dot"></span>
         <span data-source-label>Loading</span>
       </span>
+      <div class="masthead-tools">
+        <a class="icon-btn" href="search.html" data-nav="search" aria-label="Search stories">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg><span class="label">Search</span>
+        </a>
+        <button class="icon-btn" type="button" data-theme-toggle aria-pressed="false">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M20 14.5A8 8 0 019.5 4a7 7 0 1010.5 10.5z"/></svg><span class="label">Night</span><span class="sr-only">Switch to the night edition</span>
+        </button>
+      </div>
     </div>
   </header>
+
+  <div class="rail" aria-label="Scores rail">
+    <div class="wrap">
+      <div class="rail-inner" data-rail></div>
+      <div class="rail-meta" data-rail-meta></div>
+    </div>
+  </div>
 
   <div class="dateline">
     <div class="wrap">
@@ -42,35 +56,36 @@
     </div>
   </div>
 
-  <main class="wrap page">
+  <main class="wrap page" id="main">
+<a class="backlink" href="matches.html">&larr; All matches</a>
 
-    <a href="matches.html" class="backlink">&larr; All matches</a>
+    <div id="scoreboard"></div>
 
-    <div id="scoreboard">
-      <div class="skeleton" style="height:220px;border-radius:16px"></div>
-    </div>
-
-    <section class="section" id="match-info" hidden>
-      <div class="section-head"><h2>Match information</h2></div>
-      <div class="panel" id="match-info-body"></div>
-    </section>
-
-    <section class="section" id="watch-section" hidden>
-      <div class="section-head">
-        <h2>Highlights</h2>
-        <a class="more" href="highlights.html">All &rarr;</a>
+    <div class="split" style="margin-top:26px">
+      <div>
+        <div class="section-head">
+          <h2>The match</h2>
+        </div>
+        <dl class="info-grid" id="match-info"></dl>
+        <p class="panel-note" style="margin-top:14px">
+          No line-ups, goal scorers or cards here: those need a paid data tier. The score, the minute
+          and the result are what the feed gives, and the page says when it last asked.
+        </p>
       </div>
-      <p class="panel-note">Match video belongs to the league and the clubs. These cards open the official video on YouTube.</p>
-      <div class="grid grid-2 grid-3" id="watch-grid"></div>
-    </section>
-
+      <div class="split-side">
+        <div class="section-head">
+          <h2>Where they sit</h2>
+        </div>
+        <div id="match-table"></div>
+      </div>
+    </div>
   </main>
 
   <footer class="site-footer">
     <div class="wrap">
-      <p><strong>Pitchside</strong> &middot; Football news, transfers, scores and highlights. Plain HTML, CSS and JavaScript.</p>
+      <p><strong>Pitchside</strong> &middot; Football news, transfers, scores and tables. Plain HTML, CSS and JavaScript: no framework, no fonts to download, no tracking.</p>
       <p>Match video is copyrighted and stays with the clubs and leagues. Every highlights card opens the official upload.</p>
-      <p>Match data from <a href="https://www.football-data.org" target="_blank" rel="noopener">football-data.org</a>. On the free tier, scores can lag a few minutes behind the live game.</p>
+      <p>Data from <a href="https://www.football-data.org" target="_blank" rel="noopener">football-data.org</a> when a key is set. football-data.org does not publish the free tier's exact delay, so the site shows the time of the last update rather than calling a delayed score live.</p>
     </div>
   </footer>
 
@@ -81,7 +96,11 @@
     </a>
     <a href="matches.html" data-nav="matches">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7l4 3-1.5 4.5h-5L8 10l4-3z"/></svg>
-      Matches
+      Scores
+    </a>
+    <a href="tables.html" data-nav="tables">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
+      Tables
     </a>
     <a href="transfers.html" data-nav="transfers">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M4 8h13l-3-3M20 16H7l3 3"/></svg>
@@ -89,9 +108,11 @@
     </a>
     <a href="highlights.html" data-nav="highlights">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="1"/><path d="M11 9.5l4 2.5-4 2.5v-5z" fill="currentColor" stroke="none"/></svg>
-      Highlights
+      Video
     </a>
   </nav>
+
+  <script src="assets/data.js"></script>
 
   <script type="module" src="assets/js/match.js"></script>
 </body>

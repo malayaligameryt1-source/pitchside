@@ -1,67 +1,56 @@
-import {
-  api,
-  esc,
-  mountNav,
-  loadStatus,
-  highlightCardHtml,
-  emptyState,
-} from './common.js';
+/** Highlights, filtered by competition. */
 
-mountNav();
-loadStatus();
+import { content, esc, competitionName, emptyState, mountReveal } from './common.js';
+import { highlightCardHtml } from './cards.js';
+import { boot } from './page.js';
 
-const grid = document.getElementById('highlights-grid');
-const chipsHost = document.getElementById('comp-chips');
+const state = { rows: [], comp: 'all' };
+const gridEl = document.getElementById('highlight-grid');
+const segEl = document.querySelector('[data-comp-filter]');
+const countEl = document.querySelector('[data-count]');
 
-let all = [];
-let active = 'ALL';
+function comps() {
+  const seen = new Map();
+  for (const h of state.rows) seen.set(h.competition, (seen.get(h.competition) || 0) + 1);
+  return [...seen.entries()];
+}
 
-const COMP_NAMES = {
-  PL: 'Premier League',
-  CL: 'Champions League',
-  PD: 'La Liga',
-  BL1: 'Bundesliga',
-  SA: 'Serie A',
-  FL1: 'Ligue 1',
-};
-
-function renderChips() {
-  const codes = [...new Set(all.map((h) => h.competition).filter(Boolean))];
-  if (codes.length < 2) {
-    chipsHost.innerHTML = '';
-    return;
-  }
-  const options = [['ALL', 'All'], ...codes.map((c) => [c, COMP_NAMES[c] || c])];
-  chipsHost.innerHTML = options
-    .map(
-      ([key, label]) =>
-        `<button class="chip" data-comp="${esc(key)}" aria-pressed="${active === key}">${esc(label)}</button>`
-    )
-    .join('');
-
-  chipsHost.querySelectorAll('[data-comp]').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      active = btn.dataset.comp;
-      renderChips();
-      render();
-    });
-  });
+function buildFilter() {
+  segEl.innerHTML =
+    `<button class="seg" type="button" data-comp="all" aria-pressed="${state.comp === 'all'}">All<span class="count">${state.rows.length}</span></button>` +
+    comps()
+      .map(
+        ([code, n]) =>
+          `<button class="seg" type="button" data-comp="${esc(code)}" aria-pressed="${state.comp === code}">${esc(
+            competitionName(code)
+          )}<span class="count">${n}</span></button>`
+      )
+      .join('');
 }
 
 function render() {
-  const rows = active === 'ALL' ? all : all.filter((h) => h.competition === active);
-  if (rows.length === 0) {
-    grid.innerHTML = emptyState('No highlights yet', 'Add rows to data/highlights.json.');
-    return;
-  }
-  grid.innerHTML = rows.map(highlightCardHtml).join('');
+  const rows = state.rows.filter((h) => state.comp === 'all' || h.competition === state.comp);
+  countEl.textContent = `${rows.length} ${rows.length === 1 ? 'clip' : 'clips'}`;
+  gridEl.innerHTML = rows.length
+    ? rows.map((h) => highlightCardHtml(h, { reveal: true })).join('')
+    : emptyState('Nothing here yet', 'No clips for that competition in the demo.');
+  mountReveal();
 }
 
-async function boot() {
-  const data = await api('/data/highlights.json').catch(() => ({ highlights: [] }));
-  all = (data.highlights || []).slice().sort((a, b) => new Date(b.date) - new Date(a.date));
-  renderChips();
+async function main() {
+  await boot();
+  const data = await content('highlights').catch(() => ({ highlights: [] }));
+  state.rows = data.highlights || [];
+  buildFilter();
   render();
+
+  segEl.addEventListener('click', (e) => {
+    const btn = e.target.closest('[data-comp]');
+    if (!btn) return;
+    state.comp = btn.dataset.comp;
+    buildFilter();
+    render();
+  });
 }
 
-boot();
+main();

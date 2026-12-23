@@ -1,0 +1,40 @@
+<!--title: Matches - live scores and fixtures - Pitchside-->
+<!--desc: Every match in play, today's fixtures and recent results across the Premier League, La Liga, Serie A, the Bundesliga, Ligue 1, the Champions League and the ISL.-->
+<!--script: matches.js-->
+    <div class="page-head">
+      <span class="page-kicker">Scores &amp; fixtures</span>
+      <h1 class="page-title">Matches</h1>
+      <p class="page-dek" id="matches-dek">Everything in play, then today, then what is coming. Filter by league and the page changes instantly.</p>
+    </div>
+
+    <div class="filter-row">
+      <span class="note-inline" data-next-kickoff></span>
+      <span class="muted" data-updated></span>
+    </div>
+
+    <div class="segmented" role="group" aria-label="Filter by league" data-league-filter></div>
+
+    <div class="tabs" role="tablist" aria-label="Match state">
+      <button type="button" role="tab" data-view="live" aria-selected="true">Live</button>
+      <button type="button" role="tab" data-view="today" aria-selected="false">Today</button>
+      <button type="button" role="tab" data-view="upcoming" aria-selected="false">Upcoming</button>
+      <button type="button" role="tab" data-view="recent" aria-selected="false">Results</button>
+    </div>
+
+    <div class="filter-row">
+      <button class="chip" type="button" data-fav-only aria-pressed="false">Your club only</button>
+      <span class="muted" data-count></span>
+    </div>
+
+    <div class="list-head" aria-hidden="true">
+      <span>Time</span><span>Match</span><span>Score</span>
+    </div>
+    <div class="match-list" id="match-list"></div>
+
+    <p class="panel-note" style="margin-top:16px">
+      Times are in your own timezone. Live minutes and scores in the demo edition are simulated from
+      the bundled sample data, which is why the rail says so. With a football-data.org key on the
+      server version, the page polls the real feed and shows the time of the last successful update.
+      football-data.org does not publish how far behind the free tier's scores run; independent
+      measurements put it at several minutes, so treat the score as delayed rather than live.
+    </p>

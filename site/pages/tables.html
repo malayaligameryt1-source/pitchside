@@ -1,0 +1,29 @@
+<!--title: League tables and top scorers - Pitchside-->
+<!--desc: Printed league tables for the Premier League, La Liga, Serie A, the Bundesliga, Ligue 1 and the ISL, with promotion and relegation banding and the top scorers in each league.-->
+<!--script: tables.js-->
+    <div class="page-head">
+      <span class="page-kicker">Standings</span>
+      <h1 class="page-title">Tables</h1>
+      <p class="page-dek">Six leagues, set as they would be printed. The coloured edge on each row tells you what the position means; the form line is the last five results, newest on the right.</p>
+    </div>
+
+    <div class="segmented" role="group" aria-label="Choose a league" data-league-filter></div>
+
+    <div class="split">
+      <div>
+        <div class="table-wrap" id="table-mount"></div>
+        <div id="band-key"></div>
+        <p class="panel-note" style="margin-top:12px" data-table-note></p>
+      </div>
+      <div class="split-side">
+        <div class="section-head">
+          <h2>Top scorers</h2>
+          <span class="note-inline" data-scorers-note></span>
+        </div>
+        <div id="scorers-mount"></div>
+        <div class="section-head" style="margin-top:26px">
+          <h2>Also on this table</h2>
+        </div>
+        <div id="table-links"></div>
+      </div>
+    </div>

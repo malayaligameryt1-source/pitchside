@@ -1,5 +1,5 @@
 {
-  "_comment": "HIGHLIGHTS. These cards link out to the official video on YouTube. We never host or embed the footage itself - match video is copyrighted and the rights holders publish it themselves. To make a card play a specific video, paste the id from its YouTube URL (the part after watch?v=) into videoId. Leave videoId empty and the card links to the channel instead.",
+  "_comment": "HIGHLIGHTS. These cards link out to the official video on YouTube. We never host or embed the footage itself. Put a YouTube id in videoId to show a real thumbnail; leave it empty and the card links to the channel instead.",
   "highlights": [
     {
       "id": "h-001",
@@ -13,7 +13,7 @@
     },
     {
       "id": "h-002",
-      "title": "Champions League: the best of the league phase so far",
+      "title": "Champions League: the best of the league phase",
       "competition": "CL",
       "channel": "UEFA",
       "channelUrl": "https://www.youtube.com/@UEFA",
@@ -23,43 +23,83 @@
     },
     {
       "id": "h-003",
-      "title": "Arsenal 2-1 Liverpool: extended highlights",
+      "title": "Arsenal 3-1 Aston Villa: extended highlights",
       "competition": "PL",
       "channel": "Arsenal",
       "channelUrl": "https://www.youtube.com/@Arsenal",
       "videoId": "",
-      "date": "2026-12-23",
+      "date": "2026-12-22",
       "cover": "hl-3"
     },
     {
       "id": "h-004",
-      "title": "Aston Villa 3-1 Manchester United: the goals",
-      "competition": "PL",
-      "channel": "Aston Villa",
-      "channelUrl": "https://www.youtube.com/@avfcofficial",
+      "title": "Kerala Blasters 2-1 Bengaluru: the Kochi comeback",
+      "competition": "ISL",
+      "channel": "Indian Super League",
+      "channelUrl": "https://www.youtube.com/@IndianSuperLeague",
       "videoId": "",
-      "date": "2026-12-22",
+      "date": "2026-12-21",
       "cover": "hl-4"
     },
     {
       "id": "h-005",
-      "title": "La Liga: goals of the week",
-      "competition": "PD",
-      "channel": "LaLiga",
-      "channelUrl": "https://www.youtube.com/@LaLiga",
+      "title": "Atalanta 2-0 Milan: the press, in full",
+      "competition": "SA",
+      "channel": "Serie A",
+      "channelUrl": "https://www.youtube.com/@SerieA",
       "videoId": "",
       "date": "2026-12-21",
       "cover": "hl-5"
     },
     {
       "id": "h-006",
-      "title": "Bundesliga matchday review",
+      "title": "El Clásico: all the goals",
+      "competition": "PD",
+      "channel": "LaLiga",
+      "channelUrl": "https://www.youtube.com/@LaLiga",
+      "videoId": "",
+      "date": "2026-12-20",
+      "cover": "hl-6"
+    },
+    {
+      "id": "h-007",
+      "title": "Der Klassiker: Bayern 2-2 Dortmund",
       "competition": "BL1",
       "channel": "Bundesliga",
       "channelUrl": "https://www.youtube.com/@Bundesliga",
       "videoId": "",
       "date": "2026-12-20",
-      "cover": "hl-6"
+      "cover": "hl-1"
+    },
+    {
+      "id": "h-008",
+      "title": "PSG 4-0 Marseille: Classique highlights",
+      "competition": "FL1",
+      "channel": "Ligue 1",
+      "channelUrl": "https://www.youtube.com/@Ligue1",
+      "videoId": "",
+      "date": "2026-12-19",
+      "cover": "hl-2"
+    },
+    {
+      "id": "h-009",
+      "title": "The 90th-minute winners of the month",
+      "competition": "PL",
+      "channel": "Premier League",
+      "channelUrl": "https://www.youtube.com/@premierleague",
+      "videoId": "",
+      "date": "2026-12-18",
+      "cover": "hl-3"
+    },
+    {
+      "id": "h-010",
+      "title": "ISL: every goal from the weekend",
+      "competition": "ISL",
+      "channel": "Indian Super League",
+      "channelUrl": "https://www.youtube.com/@IndianSuperLeague",
+      "videoId": "",
+      "date": "2026-12-17",
+      "cover": "hl-5"
     }
   ]
 }

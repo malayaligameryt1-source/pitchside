@@ -1,0 +1,21 @@
+<!--title: Transfers - Pitchside-->
+<!--desc: Every deal and rumour on the wire, filtered by league and by how far along the move is.-->
+<!--script: transfers.js-->
+    <div class="page-head">
+      <span class="page-kicker">The wire</span>
+      <h1 class="page-title">Transfers</h1>
+      <p class="page-dek">Done, advanced, rumour or off. Filter by league, and by state if you only want the ones that have actually happened.</p>
+    </div>
+
+    <div class="segmented" role="group" aria-label="Filter transfers by league" data-league-filter></div>
+
+    <div class="filter-row">
+      <button class="chip" type="button" data-status="all" aria-pressed="true">Everything</button>
+      <button class="chip" type="button" data-status="done" aria-pressed="false">Done</button>
+      <button class="chip" type="button" data-status="advanced" aria-pressed="false">Advanced</button>
+      <button class="chip" type="button" data-status="rumour" aria-pressed="false">Rumour</button>
+      <button class="chip" type="button" data-status="failed" aria-pressed="false">Off</button>
+      <span class="muted" data-count></span>
+    </div>
+
+    <div class="transfer-list" id="transfer-list"></div>

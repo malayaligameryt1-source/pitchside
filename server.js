@@ -121,10 +121,12 @@ function sampleData() {
 /* ------------------------------------------------------------------ */
 
 const TTL = {
-  live: 45_000,
+  // live polls as often as the provider actually updates, and no faster
+  live: (provider && provider.pollIntervalMs) || 45_000,
   matches: 5 * 60_000,
   match: 60_000,
   standings: 10 * 60_000,
+  scorers: 10 * 60_000,
 };
 
 function isoDate(d) {
@@ -153,7 +155,7 @@ async function handleMatches(query) {
   const sample = sampleData();
 
   const matches = await withFallback(
-    async () => {
+    async () => cached(`matches:${view}`, view === 'live' ? TTL.live : TTL.matches, async () => {
       if (view === 'live') {
         return { matches: await provider.liveMatches(), updatedAt: new Date().toISOString() };
       }
@@ -173,7 +175,7 @@ async function handleMatches(query) {
       to.setUTCDate(to.getUTCDate() + 7);
       const rows = await provider.matchesByDateRange(isoDate(from), isoDate(to));
       return { matches: rows, updatedAt: new Date().toISOString() };
-    },
+    }),
     () => {
       if (view === 'live') return { matches: sample.matches.filter((m) => m.status === 'LIVE' || m.status === 'HT') };
       if (view === 'recent') return { matches: sample.matches.filter((m) => m.status === 'FT') };
@@ -187,12 +189,13 @@ async function handleMatches(query) {
 async function handleMatch(id) {
   const sample = sampleData();
   return withFallback(
-    async () => {
-      const nativeId = id.replace(/^(fd|af)-/, '');
-      const found = await provider.match(nativeId);
-      if (!found) throw new Error(`Match ${id} not found`);
-      return { match: found };
-    },
+    async () =>
+      cached(`match:${id}`, TTL.match, async () => {
+        const nativeId = id.replace(/^(fd|af)-/, '');
+        const found = await provider.match(nativeId);
+        if (!found) throw new Error(`Match ${id} not found`);
+        return { match: found };
+      }),
     () => ({ match: sample.matches.find((m) => m.id === id) || null })
   );
 }
@@ -201,8 +204,17 @@ async function handleStandings(query) {
   const code = query.get('competition') || COMPETITIONS[0];
   const sample = sampleData();
   return withFallback(
-    async () => ({ standings: await provider.standings(code) }),
+    async () => cached(`standings:${code}`, TTL.standings, async () => ({ standings: await provider.standings(code) })),
     () => ({ standings: sample.standings[code] || sample.standings[sample.defaultCompetition] })
+  );
+}
+
+async function handleScorers(query) {
+  const code = query.get('competition') || COMPETITIONS[0];
+  const sample = sampleData();
+  return withFallback(
+    async () => cached(`scorers:${code}`, TTL.scorers, async () => ({ scorers: await provider.topScorers(code) })),
+    () => ({ scorers: sample.scorers ? sample.scorers[code] || sample.scorers[sample.defaultCompetition] : null })
   );
 }
 
@@ -213,6 +225,8 @@ function handleStatus() {
     mode: provider ? 'api' : 'sample',
     hasKey: Boolean(provider),
     liveIsDelayed: provider ? provider.liveIsDelayed : true,
+    pollIntervalMs: provider ? provider.pollIntervalMs : null,
+    delayNote: provider ? provider.delayNote : null,
     competitions: COMPETITIONS,
     message: provider
       ? null
@@ -293,6 +307,9 @@ const server = http.createServer(async (req, res) => {
     }
     if (pathname === '/api/standings') {
       return sendJson(res, 200, await handleStandings(url.searchParams));
+    }
+    if (pathname === '/api/scorers') {
+      return sendJson(res, 200, await handleScorers(url.searchParams));
     }
     if (pathname.startsWith('/data/')) {
       return serveFile(res, DATA_DIR, pathname.slice('/data/'.length));
