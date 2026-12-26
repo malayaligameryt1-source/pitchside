@@ -14,6 +14,34 @@
       "alt": "Upcoming fixtures: East Bengal FC versus Odisha FC, Sun 3 Jan, 17:00 IST; Bengaluru FC versus Kerala Blasters FC, Sun 3 Jan, 19:30 IST; Punjab FC versus Inter Kashi, Thu 7 Jan, 19:30 IST.",
       "status": "queued",
       "createdAt": "2026-12-26T03:49:42.299Z"
+    },
+    {
+      "key": "score:401879197",
+      "type": "score",
+      "date": "2026-12-26",
+      "image": "docs/social/2026-12-26/score-everton-sunderland-401879197.jpg",
+      "imageUrl": "https://malayaligameryt1-source.github.io/pitchside/social/2026-12-26/score-everton-sunderland-401879197.jpg",
+      "width": 1080,
+      "height": 1080,
+      "bytes": 65908,
+      "caption": "Full time: Everton 0-2 Sunderland.\n\nHill Dickinson Stadium.\n\nScores from the ESPN feed. Table and the rest of the card at malayaligameryt1-source.github.io/pitchside - link in bio.\n\n#PremierLeague #EPL #Pitchside",
+      "alt": "Full-time score: Everton 0-2 Sunderland, Premier League.",
+      "status": "queued",
+      "createdAt": "2026-12-26T17:14:59.155Z"
+    },
+    {
+      "key": "score:401878734",
+      "type": "score",
+      "date": "2026-12-26",
+      "image": "docs/social/2026-12-26/score-fulham-brighton-hove-albion-401878734.jpg",
+      "imageUrl": "https://malayaligameryt1-source.github.io/pitchside/social/2026-12-26/score-fulham-brighton-hove-albion-401878734.jpg",
+      "width": 1080,
+      "height": 1080,
+      "bytes": 74834,
+      "caption": "Full time: Fulham 0-4 Brighton & Hove Albion.\n\nCraven Cottage.\n\nScores from the ESPN feed. Table and the rest of the card at malayaligameryt1-source.github.io/pitchside - link in bio.\n\n#PremierLeague #EPL #Pitchside",
+      "alt": "Full-time score: Fulham 0-4 Brighton & Hove Albion, Premier League.",
+      "status": "queued",
+      "createdAt": "2026-12-26T17:14:59.336Z"
     }
   ]
 }
