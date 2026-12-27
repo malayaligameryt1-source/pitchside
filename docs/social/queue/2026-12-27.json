@@ -42,6 +42,20 @@
       "alt": "Upcoming fixtures: East Bengal FC versus Odisha FC, Sun 3 Jan, 17:00 IST; Bengaluru FC versus Kerala Blasters FC, Sun 3 Jan, 19:30 IST; Punjab FC versus Inter Kashi, Thu 7 Jan, 19:30 IST.",
       "status": "queued",
       "createdAt": "2026-12-27T03:53:40.716Z"
+    },
+    {
+      "key": "score:401878736",
+      "type": "score",
+      "date": "2026-12-27",
+      "image": "docs/social/2026-12-27/score-coventry-city-chelsea-401878736.jpg",
+      "imageUrl": "https://malayaligameryt1-source.github.io/pitchside/social/2026-12-27/score-coventry-city-chelsea-401878736.jpg",
+      "width": 1080,
+      "height": 1080,
+      "bytes": 68285,
+      "caption": "Full time: Coventry City 1-3 Chelsea.\n\nCoventry Building Society Arena.\n\nScores from the ESPN feed. Table and the rest of the card at malayaligameryt1-source.github.io/pitchside - link in bio.\n\n#PremierLeague #EPL #Pitchside",
+      "alt": "Full-time score: Coventry City 1-3 Chelsea, Premier League.",
+      "status": "queued",
+      "createdAt": "2026-12-27T17:15:32.402Z"
     }
   ]
 }
