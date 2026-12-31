@@ -14,6 +14,34 @@
       "alt": "Upcoming fixtures: East Bengal FC versus Odisha FC, Sun 3 Jan, 17:00 IST; Bengaluru FC versus Kerala Blasters FC, Sun 3 Jan, 19:30 IST.",
       "status": "queued",
       "createdAt": "2026-12-30T20:46:55.921Z"
+    },
+    {
+      "key": "score:401879194",
+      "type": "score",
+      "date": "2026-12-31",
+      "image": "docs/social/2026-12-31/score-aston-villa-liverpool-401879194.jpg",
+      "imageUrl": "https://malayaligameryt1-source.github.io/pitchside/social/2026-12-31/score-aston-villa-liverpool-401879194.jpg",
+      "width": 1080,
+      "height": 1080,
+      "bytes": 63967,
+      "caption": "Full time: Aston Villa 2-5 Liverpool.\n\nVilla Park.\n\nScores from the ESPN feed. Table and the rest of the card at malayaligameryt1-source.github.io/pitchside - link in bio.\n\n#PremierLeague #EPL #Pitchside",
+      "alt": "Full-time score: Aston Villa 2-5 Liverpool, Premier League.",
+      "status": "queued",
+      "createdAt": "2026-12-31T03:56:02.191Z"
+    },
+    {
+      "key": "score:401879189",
+      "type": "score",
+      "date": "2026-12-31",
+      "image": "docs/social/2026-12-31/score-ipswich-town-chelsea-401879189.jpg",
+      "imageUrl": "https://malayaligameryt1-source.github.io/pitchside/social/2026-12-31/score-ipswich-town-chelsea-401879189.jpg",
+      "width": 1080,
+      "height": 1080,
+      "bytes": 65271,
+      "caption": "Full time: Ipswich Town 0-4 Chelsea.\n\nPortman Road.\n\nScores from the ESPN feed. Table and the rest of the card at malayaligameryt1-source.github.io/pitchside - link in bio.\n\n#PremierLeague #EPL #Pitchside",
+      "alt": "Full-time score: Ipswich Town 0-4 Chelsea, Premier League.",
+      "status": "queued",
+      "createdAt": "2026-12-31T03:56:02.331Z"
     }
   ]
 }
